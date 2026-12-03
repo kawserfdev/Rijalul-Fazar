@@ -13,13 +13,12 @@ These rules govern all engineering, product, safety, data, documentation, and de
 - **Product Principles:** Mobile-first, accessible, fast, low-cost, apolitical, privacy-conscious, and community-oriented.
 
 ---
-
 ## 2. Current Repository State (Inspected 2026-12-03)
 
-- **Implemented Code & Tooling:** None yet. As of `2026-12-03`, the repository root contains only this `PROJECT_RULES.md` file—no Git metadata (`.git`), application source files, package manifests, dependencies, database schema, or deployment configurations exist yet.
-- **Status Rule:** All features, technologies, and database tables listed in Sections 3, 4, and 7 are **planned**, not implemented. Update this section whenever core infrastructure, frameworks, or features are actually added and verified.
+- **Implemented Files & Version Control:** Git is initialized on branch `main` (synced with `origin/main`). Tracked files consist of repository documentation and hygiene files (`PROJECT_RULES.md`, `README.md`, and `.gitignore`).
+- **Implemented Application Code & Tooling:** None yet. No application source files, package manifests (`package.json`), dependencies, database migrations/schemas, automated tests, or deployment configurations exist yet.
+- **Status Rule:** All features, technologies, and database tables listed in Sections 3, 4, and 7 remain **planned**, not implemented. Update this section whenever core infrastructure, frameworks, or features are actually added and verified.
 
----
 
 ## 3. Core Product Features (Planned)
 
