@@ -15,9 +15,9 @@ These rules govern all engineering, product, safety, data, documentation, and de
 ---
 ## 2. Current Repository State (Inspected 2026-12-03)
 
-- **Implemented Files & Version Control:** Git is initialized on branch `main` (synced with `origin/main`). Tracked files consist of repository documentation and hygiene files (`PROJECT_RULES.md`, `README.md`, and `.gitignore`).
-- **Implemented Application Code & Tooling:** None yet. No application source files, package manifests (`package.json`), dependencies, database migrations/schemas, automated tests, or deployment configurations exist yet.
-- **Status Rule:** All features, technologies, and database tables listed in Sections 3, 4, and 7 remain **planned**, not implemented. Update this section whenever core infrastructure, frameworks, or features are actually added and verified.
+- **Implemented Files & Version Control:** Git is initialized on branch `main`. Root governance and hygiene files (`PROJECT_RULES.md`, `README.md`, and `.gitignore`) are in place alongside the Phase 1A Next.js App Router foundation.
+- **Implemented Application Code & Tooling (Milestone 1 — Phase 1A):** Next.js App Router with strict TypeScript, Tailwind CSS, Bangla-first typography (`Noto Sans Bengali`, `lang="bn"`, `line-height: 1.7`), mobile-first semantic shell (`AppHeader`, `AppFooter`, `SafeNoticeBanner`, `StatusState`), global `loading.tsx`/`error.tsx`/`not-found.tsx`, minimal `GET /api/health` endpoint, ESLint, Prettier, Vitest unit/integration tests, and GitHub Actions CI (`.github/workflows/ci.yml`).
+- **Still Planned (Not Yet Implemented):** Phase 1B (Supabase client split, `.env.example`, environment validation, and security/rate-limit utilities), Phase 1C (SQL migrations, Row Level Security policies, and RLS tests), all 5 proposed database tables, and all 9 core product features listed in Sections 3, 4, and 7. Update this section whenever additional phases or features are implemented and verified.
 
 
 ## 3. Core Product Features (Planned)

@@ -6,9 +6,31 @@
 
 ## Project Status
 
-- **Current Phase:** Milestone 0 (Repository Hygiene & Documentation Baseline)
-- **Implemented:** Project governance rules (`PROJECT_RULES.md`), repository overview (`README.md`), and secret/artifact ignore rules (`.gitignore`).
-- **Planned (Not Yet Implemented):** Web/PWA application (Next.js App Router, Tailwind CSS, TypeScript), backend and Row Level Security (Supabase/PostgreSQL), client-side poster/PDF generation (HTML5 Canvas / jsPDF), automated test suite, and all 9 core product features.
+- **Current Phase:** Milestone 1 — Phase 1A (Next.js + Bangla-First Foundation)
+- **Implemented:**
+  - Governance & hygiene baseline (`PROJECT_RULES.md`, `README.md`, `.gitignore`).
+  - Next.js App Router with strict TypeScript, Tailwind CSS, ESLint, Prettier, and Vitest.
+  - Bangla-first mobile-first shell (`lang="bn"`, `Noto Sans Bengali`, `line-height: 1.7`, skip-to-content link, `44px` minimum touch targets, `SafeNoticeBanner`, reusable `StatusState` for loading/empty/error/success, and global `loading.tsx`/`error.tsx`/`not-found.tsx`).
+  - Minimal `GET /api/health` endpoint (`status`, `timestamp` only).
+  - GitHub Actions CI workflow (`.github/workflows/ci.yml`) with secret scanning, lint, typecheck, unit/integration tests, and production build checks.
+- **Planned (Not Yet Implemented):**
+  - **Phase 1B:** Supabase browser/server client separation, `.env.example`, environment validation, and security/rate-limit utilities.
+  - **Phase 1C:** PostgreSQL migrations, Row Level Security (RLS) policies, and RLS verification tests.
+  - **Product Features (0 of 9 implemented):** Live Glowing Bangladesh Fajr Map, 40-Day Fajr Pledge Wall, FajrKit, Wake-Up Chain, FajrMap, Mosque QR Attendance, Parent Safety Guidance hub, Transparent Sponsor Board, and Organizer Dashboard.
+
+## Local Development & Verification Commands
+
+```bash
+npm install
+npm run dev               # Start local Next.js development server
+npm run lint              # Run ESLint
+npm run typecheck         # Run TypeScript strict type checking
+npm run test:unit         # Run Vitest unit tests
+npm run test:integration  # Run Vitest integration tests
+npm run build             # Verify production build
+```
+
+No Supabase account or `.env` file is required to run or build Phase 1A.
 
 ## Core Principles
 
@@ -23,17 +45,7 @@ All work in this repository is governed by [`PROJECT_RULES.md`](./PROJECT_RULES.
 ## Repository Hygiene & Secret-Protection Practices
 
 1. **Never commit secrets:** Keep `.env`, `.env.local`, API keys, Supabase service-role keys, tokens, and private keys strictly out of Git.
-2. **Use `.env.example` for templates only:** Once Milestone 1 introduces environment variables, document required keys in `.env.example` using empty or fake placeholder values only.
+2. **Use `.env.example` for templates only:** When Phase 1B introduces environment variables, document required keys in `.env.example` using empty or fake placeholder values only.
 3. **Never expose privileged keys in client code:** Supabase `service_role` keys must never appear in browser bundles, client components, logs, or screenshots.
 4. **Preserve Git history:** Never force-push or rewrite shared history on `main`.
 5. **Review before commit/deploy:** Summarize changes, risks, and executed checks before committing or deploying.
-
-## Minimum Checks Before Application Scaffolding (Milestone 1 Gate)
-
-Before scaffolding Next.js or Supabase in Milestone 1, verify all of the following:
-
-- [ ] Root `.gitignore` is committed and verified to ignore `.env`, `.env.local`, `node_modules/`, `.next/`, and `.vercel/`.
-- [ ] `PROJECT_RULES.md` Section 2 accurately reflects the live repository state.
-- [ ] `README.md` uses the official name `Rijalul Fajr (রিজালুল ফজর)` and separates implemented vs. planned scope.
-- [ ] Working tree contains zero real credentials, tokens, or untracked secret files.
-- [ ] GitHub repository settings on `main` have force-push disabled and secret scanning enabled (verified by repository owner).
