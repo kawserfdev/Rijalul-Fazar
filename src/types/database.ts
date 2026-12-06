@@ -1,0 +1,266 @@
+/**
+ * Planned Supabase PostgreSQL schema contract for Rijalul Fajr (রিজালুল ফজর).
+ *
+ * NOTE: This file defines the TypeScript contract for Milestone 1B only.
+ * Database tables, views, triggers, and RPCs are NOT yet migrated or provisioned.
+ * Never add columns for children's photos, phone numbers, home addresses,
+ * precise routes, birthdates, or public individual profiles.
+ */
+
+export type MosqueVerificationStatus = "unverified" | "pending" | "verified";
+export type CheckinVerificationType = "self_reported" | "verified_mosque";
+export type ParticipantGroup = "child_with_guardian" | "teen" | "youth" | "adult" | "guardian";
+export type ModerationStatus = "visible" | "hidden" | "removed";
+
+export type SubmitPublicPledgeArgs = {
+  p_display_label: string | null;
+  p_participant_group: ParticipantGroup;
+  p_guardian_confirmed: boolean;
+  p_district_code: string;
+  p_upazila_code: string | null;
+  p_mosque_id: string | null;
+  p_dedupe_hash: string;
+  p_is_public_wall_visible: boolean;
+};
+
+export type SubmitPublicPledgeResult = {
+  serial_number: number;
+  start_date: string;
+};
+
+export type SubmitSelfReportedCheckinArgs = {
+  p_district_code: string;
+  p_upazila_code: string;
+  p_mosque_id: string | null;
+  p_pledge_id: string | null;
+  p_dedupe_hash: string;
+};
+
+export type SubmitSelfReportedCheckinResult = {
+  prayer_date: string;
+  district_code: string;
+  verification_type: "self_reported";
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      mosques: {
+        Row: {
+          id: string;
+          slug: string;
+          name_bn: string;
+          name_en: string | null;
+          district_code: string;
+          upazila_code: string;
+          area_label_bn: string | null;
+          verification_status: MosqueVerificationStatus;
+          verified_at: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name_bn: string;
+          name_en?: string | null;
+          district_code: string;
+          upazila_code: string;
+          area_label_bn?: string | null;
+          verification_status?: MosqueVerificationStatus;
+          verified_at?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name_bn?: string;
+          name_en?: string | null;
+          district_code?: string;
+          upazila_code?: string;
+          area_label_bn?: string | null;
+          verification_status?: MosqueVerificationStatus;
+          verified_at?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      pledges: {
+        Row: {
+          id: string;
+          serial_number: number;
+          display_label: string | null;
+          participant_group: ParticipantGroup;
+          guardian_confirmed: boolean;
+          district_code: string;
+          upazila_code: string | null;
+          mosque_id: string | null;
+          pledge_days: number;
+          start_date: string;
+          dedupe_hash: string;
+          is_public_wall_visible: boolean;
+          moderation_status: ModerationStatus;
+          removed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          serial_number?: never;
+          display_label?: string | null;
+          participant_group: ParticipantGroup;
+          guardian_confirmed?: boolean;
+          district_code: string;
+          upazila_code?: string | null;
+          mosque_id?: string | null;
+          pledge_days?: number;
+          start_date?: string;
+          dedupe_hash: string;
+          is_public_wall_visible?: boolean;
+          moderation_status?: ModerationStatus;
+          removed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          serial_number?: never;
+          display_label?: string | null;
+          participant_group?: ParticipantGroup;
+          guardian_confirmed?: boolean;
+          district_code?: string;
+          upazila_code?: string | null;
+          mosque_id?: string | null;
+          pledge_days?: number;
+          start_date?: string;
+          dedupe_hash?: string;
+          is_public_wall_visible?: boolean;
+          moderation_status?: ModerationStatus;
+          removed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pledges_mosque_id_fkey";
+            columns: ["mosque_id"];
+            isOneToOne: false;
+            referencedRelation: "mosques";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      daily_checkins: {
+        Row: {
+          id: string;
+          prayer_date: string;
+          district_code: string;
+          upazila_code: string;
+          mosque_id: string | null;
+          pledge_id: string | null;
+          verification_type: CheckinVerificationType;
+          dedupe_hash: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          prayer_date?: string;
+          district_code: string;
+          upazila_code?: string;
+          mosque_id?: string | null;
+          pledge_id?: string | null;
+          verification_type?: CheckinVerificationType;
+          dedupe_hash: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          prayer_date?: string;
+          district_code?: string;
+          upazila_code?: string;
+          mosque_id?: string | null;
+          pledge_id?: string | null;
+          verification_type?: CheckinVerificationType;
+          dedupe_hash?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "daily_checkins_mosque_id_fkey";
+            columns: ["mosque_id"];
+            isOneToOne: false;
+            referencedRelation: "mosques";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "daily_checkins_pledge_id_fkey";
+            columns: ["pledge_id"];
+            isOneToOne: false;
+            referencedRelation: "pledges";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      district_daily_stats: {
+        Row: {
+          prayer_date: string;
+          district_code: string;
+          upazila_code: string;
+          self_reported_count: number;
+          verified_mosque_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          prayer_date: string;
+          district_code: string;
+          upazila_code?: string;
+          self_reported_count?: number;
+          verified_mosque_count?: number;
+          updated_at?: string;
+        };
+        Update: {
+          prayer_date?: string;
+          district_code?: string;
+          upazila_code?: string;
+          self_reported_count?: number;
+          verified_mosque_count?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      public_pledge_wall: {
+        Row: {
+          serial_number: number;
+          public_label: string;
+          participant_group: ParticipantGroup;
+          district_code: string;
+          upazila_code: string | null;
+          start_date: string;
+          created_at: string;
+        };
+        Relationships: [];
+      };
+    };
+    Functions: {
+      submit_public_pledge: {
+        Args: SubmitPublicPledgeArgs;
+        Returns: SubmitPublicPledgeResult[];
+      };
+      submit_self_reported_checkin: {
+        Args: SubmitSelfReportedCheckinArgs;
+        Returns: SubmitSelfReportedCheckinResult[];
+      };
+    };
+    Enums: {
+      mosque_verification_status: MosqueVerificationStatus;
+      checkin_verification_type: CheckinVerificationType;
+      participant_group: ParticipantGroup;
+      moderation_status: ModerationStatus;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};
