@@ -7,11 +7,7 @@ afterEach(cleanup);
 describe("StatusState", () => {
   it("renders loading state with polite status role and aria-busy", () => {
     render(
-      <StatusState
-        variant="loading"
-        title="পৃষ্ঠা লোড হচ্ছে"
-        description="অনুগ্রহ করে অপেক্ষা করুন।"
-      />
+      <StatusState variant="loading" title="পৃষ্ঠা লোড হচ্ছে" description="অনুগ্রহ করে অপেক্ষা করুন।" />
     );
 
     const status = screen.getByRole("status");

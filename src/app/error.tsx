@@ -2,7 +2,12 @@
 
 import { StatusState } from "@/components/ui/StatusState";
 
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   return (
     <div className="py-6">
       <StatusState
