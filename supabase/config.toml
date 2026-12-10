@@ -1,0 +1,31 @@
+# Rijalul Fajr (রিজালুল ফজর) — Local Supabase CLI Configuration
+# Target: Local PostgreSQL/Docker reproducible migration & RLS testing only.
+# Never store remote project refs, secrets, or production credentials in this file.
+
+project_id = "rijalul-fajr-local"
+
+[api]
+enabled = true
+port = 54321
+# Expose ONLY the public schema to PostgREST.
+# app_private is intentionally excluded from schemas and extra_search_path.
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+# Realtime publication is explicitly deferred to the Live Map milestone.
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
