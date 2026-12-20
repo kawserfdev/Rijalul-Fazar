@@ -1,8 +1,14 @@
 -- Go-live Migration 5: distributed fixed-window rate limiting and mosque
 -- moderation submission persistence.
 --
--- STATUS: written 2026-12-20, NOT yet applied to the live Supabase project.
--- Apply once via the Supabase SQL Editor after review. The editor will ask
+-- STATUS: applied to the live Supabase project and verified on 2026-12-20
+-- (both new tables RLS-enabled, RPCs owned by rf_rpc_definer with
+-- SECURITY DEFINER, anon reads of app_private denied). The first attempt
+-- failed with 42601 because pg_catalog.extract(...) is invalid PostgreSQL
+-- (extract cannot be schema-qualified); the live database was applied with
+-- pg_catalog.date_part('epoch', ...) instead, and this file now matches it.
+-- For a fresh project, apply once via the Supabase SQL Editor after review.
+-- The editor will ask
 -- about Row Level Security because this file creates tables; choose
 -- "Run without RLS" — this migration enables RLS and installs its own
 -- least-privilege policies/grants explicitly, mirroring migrations
@@ -181,7 +187,7 @@ BEGIN
 
   v_now := pg_catalog.now();
   v_window_start := pg_catalog.to_timestamp(
-    pg_catalog.floor(pg_catalog.extract(epoch FROM v_now) / p_window_seconds)
+    pg_catalog.floor(pg_catalog.date_part('epoch', v_now) / p_window_seconds)
       * p_window_seconds
   );
 
@@ -213,8 +219,8 @@ BEGIN
       pg_catalog.greatest(
         1,
         pg_catalog.ceil(
-          pg_catalog.extract(
-            epoch FROM (v_window_start + pg_catalog.make_interval(secs => p_window_seconds) - v_now)
+          pg_catalog.date_part(
+            'epoch', (v_window_start + pg_catalog.make_interval(secs => p_window_seconds) - v_now)
           )
         )::integer
       );
