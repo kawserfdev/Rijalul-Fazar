@@ -53,6 +53,20 @@ export const clientTokenSchema = z
   .regex(CLIENT_TOKEN_REGEX, "Invalid client token format.");
 
 export const participantGroupSchema = z.enum(PARTICIPANT_GROUPS);
+
+/**
+ * Optional Cloudflare Turnstile token. Optional at the schema layer so
+ * submissions keep working while bot protection is not configured; the
+ * API routes enforce it server-side only when both Turnstile keys are set.
+ */
+export const turnstileTokenSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(4096)
+  .nullable()
+  .optional()
+  .default(null);
 export const pledgeLabelPresetSchema = z.enum(SAFE_PLEDGE_LABEL_PRESET_KEYS);
 
 const optionalUuidSchema = z.uuid().nullable().optional();
@@ -73,6 +87,7 @@ export const publicPledgeInputSchema = z
     mosqueId: optionalUuidSchema.default(null),
     isPublicWallVisible: z.boolean().optional().default(false),
     clientToken: clientTokenSchema,
+    turnstileToken: turnstileTokenSchema,
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -129,6 +144,7 @@ export const selfReportedCheckinInputSchema = z
     mosqueId: optionalUuidSchema.default(null),
     pledgeId: optionalUuidSchema.default(null),
     clientToken: clientTokenSchema,
+    turnstileToken: turnstileTokenSchema,
   })
   .strict();
 

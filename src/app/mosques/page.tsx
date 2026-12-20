@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MosquesClient } from "./MosquesClient";
 import { getFeatureMode } from "@/lib/feature-mode.server";
+import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
 
 export const metadata: Metadata = {
   title: "যাচাইকৃত মসজিদ তালিকা | রিজালুল ফজর",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function MosquesPage() {
-  return <MosquesClient initialMode={getFeatureMode()} />;
+  return <MosquesClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />;
 }

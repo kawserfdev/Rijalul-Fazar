@@ -4,6 +4,7 @@ import { isDistrictCode } from "@/lib/districts";
 import {
   checkDistributedWriteRateLimit,
   checkWriteRateLimit,
+  extractClientIp,
   getFeatureMode,
   isPublicWriteBlocked,
   jsonError,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/feature-api.server";
 import { computeDailyDedupeHash, getDhakaDateString } from "@/lib/security/dedupe";
 import { mapRpcErrorToSafeError } from "@/lib/security/errors";
+import { verifyTurnstileToken } from "@/lib/security/turnstile.server";
 import { callSubmitPublicPledge } from "@/lib/supabase/rpc-writer";
 import { publicPledgeInputSchema, toSubmitPublicPledgeArgs } from "@/lib/validation/schemas";
 
@@ -23,6 +25,15 @@ export async function POST(request: Request) {
     return jsonError(400, MESSAGES.invalid);
   }
   const input = parsed.data;
+
+  // Bot protection first (no-op until both Turnstile keys are set);
+  // fails closed so unverified writes never reach rate limit / RPC.
+  const turnstile = await verifyTurnstileToken(input.turnstileToken, {
+    remoteIp: extractClientIp(request),
+  });
+  if (!turnstile.ok) {
+    return jsonError(403, MESSAGES.turnstileFailed);
+  }
 
   const rate = await checkWriteRateLimit("pledge", input.clientToken);
   if (!rate.allowed) {

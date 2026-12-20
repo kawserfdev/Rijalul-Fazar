@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { isDistrictCode } from "@/lib/districts";
-import { districtCodeSchema, upazilaCodeSchema } from "@/lib/validation/schemas";
+import {
+  districtCodeSchema,
+  turnstileTokenSchema,
+  upazilaCodeSchema,
+} from "@/lib/validation/schemas";
 
 /**
  * Mosque submission for moderation. Submissions are never published
@@ -15,6 +19,7 @@ export const mosqueSubmissionSchema = z
     upazilaCode: upazilaCodeSchema,
     areaLabelBn: z.string().trim().max(120).nullable().optional().default(null),
     organizerContact: z.string().trim().min(5).max(120),
+    turnstileToken: turnstileTokenSchema,
   })
   .strict();
 

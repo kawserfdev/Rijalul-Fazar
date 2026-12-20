@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PledgeClient } from "./PledgeClient";
 import { getFeatureMode } from "@/lib/feature-mode.server";
+import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
 
 export const metadata: Metadata = {
   title: "৪০ দিনের ফজর অঙ্গীকার | রিজালুল ফজর",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function PledgePage() {
-  return <PledgeClient initialMode={getFeatureMode()} />;
+  return <PledgeClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />;
 }
