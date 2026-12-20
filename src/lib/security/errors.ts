@@ -28,6 +28,10 @@ export const PROVISIONAL_USER_INPUT_CHECK_CONSTRAINTS = new Set<string>([
   "pledges_display_label_check",
   "daily_checkins_district_code_check",
   "daily_checkins_upazila_code_check",
+  "mosques_name_bn_check",
+  "mosques_district_code_check",
+  "mosques_upazila_code_check",
+  "mosque_submission_contacts_contact_check",
 ]);
 
 const CONSTRAINT_NAME_EXTRACT_REGEX = /constraint\s+"([a-zA-Z0-9_]+)"/;

@@ -1,8 +1,10 @@
 /**
- * Planned Supabase PostgreSQL schema contract for Rijalul Fajr (রিজালুল ফজর).
+ * Supabase PostgreSQL schema contract for Rijalul Fajr (রিজালুল ফজর).
  *
- * NOTE: This file defines the TypeScript contract for Milestone 1B only.
- * Database tables, views, triggers, and RPCs are NOT yet migrated or provisioned.
+ * NOTE: Migrations 20261210000100–20261210000400 were applied to the live
+ * Supabase project and verified on 2026-12-20. Migration
+ * 20261220000100 (distributed rate limiting + mosque submission) is written
+ * but NOT yet applied; its RPC types below describe the intended contract.
  * Never add columns for children's photos, phone numbers, home addresses,
  * precise routes, birthdates, or public individual profiles.
  */
@@ -40,6 +42,36 @@ export type SubmitSelfReportedCheckinResult = {
   prayer_date: string;
   district_code: string;
   verification_type: "self_reported";
+};
+
+/** Distributed fixed-window rate-limit RPC (migration 20261220000100, not yet applied). */
+export type CheckRateLimitArgs = {
+  p_scope: string;
+  /** HMAC-SHA256 hash of the client key; raw tokens/contacts/IPs are never sent. */
+  p_key_hash: string;
+  p_limit: number;
+  p_window_seconds: number;
+};
+
+export type CheckRateLimitResult = {
+  allowed: boolean;
+  remaining: number;
+  retry_after_seconds: number;
+};
+
+/** Mosque moderation submission RPC (migration 20261220000100, not yet applied). */
+export type SubmitMosqueSubmissionArgs = {
+  p_name_bn: string;
+  p_district_code: string;
+  p_upazila_code: string;
+  p_area_label_bn: string | null;
+  /** Private moderation data; stored only in app_private, never returned publicly. */
+  p_organizer_contact: string;
+};
+
+export type SubmitMosqueSubmissionResult = {
+  submission_status: "pending_moderation";
+  already_submitted: boolean;
 };
 
 export type Database = {
@@ -279,6 +311,14 @@ export type Database = {
       submit_self_reported_checkin: {
         Args: SubmitSelfReportedCheckinArgs;
         Returns: SubmitSelfReportedCheckinResult[];
+      };
+      check_rate_limit: {
+        Args: CheckRateLimitArgs;
+        Returns: CheckRateLimitResult[];
+      };
+      submit_mosque_submission: {
+        Args: SubmitMosqueSubmissionArgs;
+        Returns: SubmitMosqueSubmissionResult[];
       };
     };
     Enums: {

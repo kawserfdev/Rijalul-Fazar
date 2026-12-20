@@ -1,9 +1,10 @@
 import { demoDistrictTotals, demoRecordCheckin } from "@/lib/demo-store";
 import { isDistrictCode } from "@/lib/districts";
 import {
+  checkDistributedWriteRateLimit,
   checkWriteRateLimit,
   getFeatureMode,
-  isProductionWriteBlocked,
+  isPublicWriteBlocked,
   jsonError,
   jsonOk,
   MESSAGES,
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
   }
 
   const mode = getFeatureMode();
-  if (isProductionWriteBlocked(mode)) {
+  if (isPublicWriteBlocked(mode)) {
     return jsonError(503, MESSAGES.productionBlocked);
   }
 
@@ -98,6 +99,14 @@ export async function POST(request: Request) {
       verificationType: "self_reported",
       alreadyCheckedIn: !recorded,
     });
+  }
+
+  const distributed = await checkDistributedWriteRateLimit("checkin", input.clientToken, request);
+  if (distributed.unavailable) {
+    return jsonError(503, MESSAGES.rateLimitUnavailable);
+  }
+  if (!distributed.allowed) {
+    return jsonError(429, MESSAGES.rateLimited, distributed.retryAfterSeconds);
   }
 
   try {

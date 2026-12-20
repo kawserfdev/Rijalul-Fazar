@@ -93,6 +93,33 @@ export function getCheckinDedupeSalt(): string {
 }
 
 /**
+ * Strictly parses the ALLOW_PUBLIC_WRITES go-live switch.
+ * Only the exact strings "true" and "false" (after trimming) are accepted;
+ * unset/blank means false. Anything else throws so a typo can never
+ * silently enable production public writes.
+ */
+export function parseAllowPublicWrites(value: string | undefined): boolean {
+  const normalized = normalizeOptional(value);
+  if (normalized === undefined || normalized === "false") {
+    return false;
+  }
+  if (normalized === "true") {
+    return true;
+  }
+  throw new Error(
+    "Malformed server environment variable: ALLOW_PUBLIC_WRITES must be exactly true or false."
+  );
+}
+
+/**
+ * Deliberate production go-live switch for public write endpoints
+ * (pledge / check-in / mosque submission). Defaults to false.
+ */
+export function getAllowPublicWrites(): boolean {
+  return parseAllowPublicWrites(process.env.ALLOW_PUBLIC_WRITES);
+}
+
+/**
  * Lazily validates and returns all privileged server-only secrets together.
  */
 export function getServerSecrets(): ServerSecrets {

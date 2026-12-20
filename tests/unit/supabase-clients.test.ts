@@ -186,8 +186,16 @@ describe("Supabase client architecture and security boundaries", () => {
 
       expect(exportedKeys).toEqual([
         "ALLOWED_SERVER_RPCS",
+        "callCheckRateLimit",
+        "callSubmitMosqueSubmission",
         "callSubmitPublicPledge",
         "callSubmitSelfReportedCheckin",
+      ]);
+      expect(rpcWriter.ALLOWED_SERVER_RPCS).toEqual([
+        "submit_public_pledge",
+        "submit_self_reported_checkin",
+        "check_rate_limit",
+        "submit_mosque_submission",
       ]);
 
       const source = readFileSync(

@@ -67,11 +67,15 @@ function maxTimestamp(timestamps: readonly number[]): number {
 /**
  * NON-PRODUCTION development-only in-memory sliding-window rate limiter.
  *
- * WARNING: Unsuitable for multi-instance or serverless production environments (e.g., Vercel)
- * because memory resets on cold starts and is not shared across isolates.
- * Public write endpoints are PROHIBITED from launching in production until distributed
- * rate limiting (such as Cloudflare WAF or a PostgreSQL sliding-window RPC) and bot
- * protection are deployed.
+ * WARNING: Unsuitable as the only limiter for multi-instance or serverless
+ * production environments (e.g., Vercel) because memory resets on cold
+ * starts and is not shared across isolates. It is the first layer only; in
+ * Supabase mode routes also call the distributed PostgreSQL fixed-window
+ * limiter (`check_rate_limit` RPC, migration 20261220000100 — written but
+ * not yet applied to the live project) and fail closed if it errors.
+ * Production public writes additionally require the deliberate
+ * ALLOW_PUBLIC_WRITES=true go-live switch (see feature-api.server.ts), and
+ * bot protection (e.g. Turnstile) is still recommended before go-live.
  *
  * Expiry boundary semantics:
  * A request recorded at timestamp `t` is expired when `now - t >= windowMs`
@@ -216,8 +220,9 @@ export class DevMemoryRateLimiter implements RateLimiter {
 }
 
 /**
- * Guardrail preventing accidental use of DevMemoryRateLimiter in production.
- * Production public write endpoints require distributed rate limiting and bot protection.
+ * Guardrail preventing accidental use of DevMemoryRateLimiter as the only
+ * production limiter. Routes must pair it with the distributed limiter;
+ * this helper remains for callers that would otherwise rely on it alone.
  */
 export function assertProductionRateLimiterSafe(
   limiter: RateLimiter,

@@ -92,3 +92,38 @@ export function computeDailyDedupeHash({
 
   return createHmac("sha256", salt).update(`v1|${scope}|${dhakaDate}|${validToken}`).digest("hex");
 }
+
+const RATE_LIMIT_SCOPE_REGEX = /^[a-z][a-z0-9_]{2,39}$/;
+
+export interface ComputeRateLimitKeyHashInput {
+  readonly scope: string;
+  /** Raw client key material (client token, organizer contact, or IP). Never stored or logged. */
+  readonly keyMaterial: string;
+}
+
+/**
+ * Computes a scope-separated HMAC-SHA256 rate-limit key hash (64-char
+ * lowercase hex) using the server-only `CHECKIN_DEDUPE_SALT`. Only this hash
+ * is sent to the distributed rate-limit RPC and stored in PostgreSQL; raw
+ * client tokens, contacts, and IP addresses never leave the server process
+ * and must never be logged.
+ */
+export function computeRateLimitKeyHash({
+  scope,
+  keyMaterial,
+}: ComputeRateLimitKeyHashInput): string {
+  if (!RATE_LIMIT_SCOPE_REGEX.test(scope)) {
+    throw new Error("Invalid rate-limit scope.");
+  }
+  if (
+    typeof keyMaterial !== "string" ||
+    keyMaterial.length === 0 ||
+    keyMaterial.length > 512 ||
+    keyMaterial !== keyMaterial.trim()
+  ) {
+    throw new Error("Invalid rate-limit key material.");
+  }
+
+  const salt = getCheckinDedupeSalt();
+  return createHmac("sha256", salt).update(`v1|rate-limit|${scope}|${keyMaterial}`).digest("hex");
+}
