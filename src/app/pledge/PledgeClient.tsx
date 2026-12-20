@@ -30,7 +30,8 @@ type PledgeResult = {
   mode: "demo" | "supabase";
   serialLabel: string | null;
   isPreviewSerial: boolean;
-  startDate: string;
+  // Null for child_with_guardian pledges (child date never returned).
+  startDate: string | null;
 };
 
 const inputClass =
@@ -39,7 +40,7 @@ const labelClass = "block text-sm font-semibold text-slate-950";
 
 function drawCard(
   canvas: HTMLCanvasElement,
-  args: { label: string; districtCode: string; serialLabel: string; startDate: string }
+  args: { label: string; districtCode: string; serialLabel: string; startDate: string | null }
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) {

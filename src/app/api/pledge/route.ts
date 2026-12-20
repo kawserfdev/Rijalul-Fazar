@@ -16,6 +16,7 @@ import { computeDailyDedupeHash, getDhakaDateString } from "@/lib/security/dedup
 import { mapRpcErrorToSafeError } from "@/lib/security/errors";
 import { verifyTurnstileToken } from "@/lib/security/turnstile.server";
 import { callSubmitPublicPledge } from "@/lib/supabase/rpc-writer";
+import { buildPledgeResponse } from "@/lib/pledge-response";
 import { publicPledgeInputSchema, toSubmitPublicPledgeArgs } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
@@ -50,12 +51,15 @@ export async function POST(request: Request) {
     if (counter === null) {
       return jsonError(409, MESSAGES.duplicate);
     }
-    return jsonOk({
-      mode,
-      serialLabel: formatPreviewSerial(counter),
-      isPreviewSerial: true,
-      startDate: getDhakaDateString(),
-    });
+    return jsonOk(
+      buildPledgeResponse({
+        mode,
+        participantGroup: input.participantGroup,
+        serialLabel: formatPreviewSerial(counter),
+        isPreviewSerial: true,
+        startDate: getDhakaDateString(),
+      })
+    );
   }
 
   const distributed = await checkDistributedWriteRateLimit("pledge", input.clientToken, request);
@@ -78,15 +82,17 @@ export async function POST(request: Request) {
       const safe = mapRpcErrorToSafeError(error);
       return jsonError(safe.httpStatus, safe.messageBn);
     }
-    // Child metadata suppression: never return a shareable serial for
-    // child_with_guardian pledges (see migration RPC contract note).
-    const isChild = input.participantGroup === "child_with_guardian";
-    return jsonOk({
-      mode,
-      serialLabel: isChild ? null : formatSerial(data.serial_number),
-      isPreviewSerial: false,
-      startDate: data.start_date,
-    });
+    // Child metadata suppression (serial + start date) lives in
+    // buildPledgeResponse so demo and Supabase modes behave identically.
+    return jsonOk(
+      buildPledgeResponse({
+        mode,
+        participantGroup: input.participantGroup,
+        serialLabel: formatSerial(data.serial_number),
+        isPreviewSerial: false,
+        startDate: data.start_date,
+      })
+    );
   } catch {
     return jsonError(500, MESSAGES.internal);
   }
