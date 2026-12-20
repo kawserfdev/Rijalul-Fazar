@@ -1,0 +1,73 @@
+import { demoNextPledgeSerial } from "@/lib/demo-store";
+import { formatPreviewSerial, formatSerial } from "@/lib/date";
+import { isDistrictCode } from "@/lib/districts";
+import {
+  checkWriteRateLimit,
+  getFeatureMode,
+  isProductionWriteBlocked,
+  jsonError,
+  jsonOk,
+  MESSAGES,
+  readJsonBody,
+} from "@/lib/feature-api.server";
+import { computeDailyDedupeHash, getDhakaDateString } from "@/lib/security/dedupe";
+import { mapRpcErrorToSafeError } from "@/lib/security/errors";
+import { callSubmitPublicPledge } from "@/lib/supabase/rpc-writer";
+import { publicPledgeInputSchema, toSubmitPublicPledgeArgs } from "@/lib/validation/schemas";
+
+export async function POST(request: Request) {
+  const body = await readJsonBody(request);
+  const parsed = publicPledgeInputSchema.safeParse(body);
+  if (!parsed.success || !isDistrictCode(parsed.data.districtCode)) {
+    return jsonError(400, MESSAGES.invalid);
+  }
+  const input = parsed.data;
+
+  const rate = await checkWriteRateLimit("pledge", input.clientToken);
+  if (!rate.allowed) {
+    return jsonError(429, MESSAGES.rateLimited, rate.retryAfterSeconds);
+  }
+
+  const mode = getFeatureMode();
+  if (isProductionWriteBlocked(mode)) {
+    return jsonError(503, MESSAGES.productionBlocked);
+  }
+
+  if (mode === "demo") {
+    const counter = demoNextPledgeSerial(input.clientToken, getDhakaDateString());
+    if (counter === null) {
+      return jsonError(409, MESSAGES.duplicate);
+    }
+    return jsonOk({
+      mode,
+      serialLabel: formatPreviewSerial(counter),
+      isPreviewSerial: true,
+      startDate: getDhakaDateString(),
+    });
+  }
+
+  try {
+    const dedupeHash = computeDailyDedupeHash({
+      scope: "pledge",
+      clientToken: input.clientToken,
+    });
+    const { data, error } = await callSubmitPublicPledge(
+      toSubmitPublicPledgeArgs(input, dedupeHash)
+    );
+    if (error || !data) {
+      const safe = mapRpcErrorToSafeError(error);
+      return jsonError(safe.httpStatus, safe.messageBn);
+    }
+    // Child metadata suppression: never return a shareable serial for
+    // child_with_guardian pledges (see migration RPC contract note).
+    const isChild = input.participantGroup === "child_with_guardian";
+    return jsonOk({
+      mode,
+      serialLabel: isChild ? null : formatSerial(data.serial_number),
+      isPreviewSerial: false,
+      startDate: data.start_date,
+    });
+  } catch {
+    return jsonError(500, MESSAGES.internal);
+  }
+}

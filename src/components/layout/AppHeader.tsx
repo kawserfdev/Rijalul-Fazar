@@ -34,18 +34,30 @@ export function AppHeader() {
           >
             হোম
           </Link>
-          <a
-            href="#safety-guidance"
+          <Link
+            href="/fajrkit"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
-            নিরাপত্তা
-          </a>
-          <a
-            href="#project-status"
+            FajrKit
+          </Link>
+          <Link
+            href="/pledge"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
-            অগ্রগতি
-          </a>
+            অঙ্গীকার
+          </Link>
+          <Link
+            href="/checkin"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            চেক-ইন
+          </Link>
+          <Link
+            href="/mosques"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            মসজিদ
+          </Link>
         </nav>
       </div>
     </header>
