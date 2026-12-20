@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SafeNoticeBanner } from "@/components/ui/SafeNoticeBanner";
 import { StatusState } from "@/components/ui/StatusState";
+import { getFeatureMode } from "@/lib/feature-mode.server";
 
 const MODULES = [
   {
@@ -26,6 +27,7 @@ const MODULES = [
 ] as const;
 
 export default function HomePage() {
+  const mode = getFeatureMode();
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-8">
@@ -64,11 +66,19 @@ export default function HomePage() {
           বর্তমান বাস্তবায়ন অবস্থা
         </h2>
 
-        <StatusState
-          variant="empty"
-          title="ডাটাবেজ এখনো সংযুক্ত হয়নি — ডেমো মোডে চলছে"
-          description="FajrKit, অঙ্গীকার, চেক-ইন ও মসজিদ তালিকার MVP তৈরি। Supabase যুক্ত না হওয়া পর্যন্ত অঙ্গীকার ও চেক-ইন স্পষ্টভাবে চিহ্নিত ডেমো মোডে চলবে—কোনো কাল্পনিক সংখ্যা বাস্তব বলে দেখানো হয় না।"
-        />
+        {mode === "demo" ? (
+          <StatusState
+            variant="empty"
+            title="ডাটাবেজ এখনো সংযুক্ত হয়নি — ডেমো মোডে চলছে"
+            description="FajrKit, অঙ্গীকার, চেক-ইন ও মসজিদ তালিকার MVP তৈরি। Supabase যুক্ত না হওয়া পর্যন্ত অঙ্গীকার ও চেক-ইন স্পষ্টভাবে চিহ্নিত ডেমো মোডে চলবে—কোনো কাল্পনিক সংখ্যা বাস্তব বলে দেখানো হয় না।"
+          />
+        ) : (
+          <StatusState
+            variant="empty"
+            title="ডাটাবেজ সংযুক্ত — অঙ্গীকার, চেক-ইন ও মসজিদ জমা চালু আছে"
+            description="অঙ্গীকারে আসল সিরিয়াল নম্বর দেওয়া হয়, চেক-ইন জেলা অনুযায়ী সম্মিলিতভাবে সংরক্ষিত হয়, আর মসজিদের তথ্য যাচাইয়ের পর তালিকায় প্রকাশিত হয়। কোনো কাল্পনিক সংখ্যা বাস্তব বলে দেখানো হয় না।"
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {MODULES.map((item) => (

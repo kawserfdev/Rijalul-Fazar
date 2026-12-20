@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MosquesClient } from "./MosquesClient";
+import { getFeatureMode } from "@/lib/feature-mode.server";
 
 export const metadata: Metadata = {
   title: "যাচাইকৃত মসজিদ তালিকা | রিজালুল ফজর",
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function MosquesPage() {
-  return <MosquesClient />;
+  return <MosquesClient initialMode={getFeatureMode()} />;
 }

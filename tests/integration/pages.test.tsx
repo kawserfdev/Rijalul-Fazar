@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import GlobalError from "@/app/error";
 import Loading from "@/app/loading";
 import NotFound from "@/app/not-found";
+vi.mock("server-only", () => ({}));
+
 import HomePage from "@/app/page";
 
 afterEach(cleanup);
@@ -16,6 +18,30 @@ describe("App Router pages and global states", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveAttribute("data-status-variant", "empty");
+  });
+
+  it("shows live status instead of demo banner when Supabase env is configured", () => {
+    const keys = [
+      "NEXT_PUBLIC_SUPABASE_URL",
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "CHECKIN_DEDUPE_SALT",
+    ] as const;
+    const saved = keys.map((key) => process.env[key]);
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-test-key";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test-key-123456";
+    process.env.CHECKIN_DEDUPE_SALT = "test-salt-value-at-least-32-chars-long";
+    try {
+      render(<HomePage />);
+      expect(screen.getByText(/ডাটাবেজ সংযুক্ত/)).toBeInTheDocument();
+      expect(screen.queryByText(/ডেমো মোডে চলছে/)).not.toBeInTheDocument();
+    } finally {
+      keys.forEach((key, index) => {
+        if (saved[index] === undefined) delete process.env[key];
+        else process.env[key] = saved[index];
+      });
+    }
   });
 
   it("renders global Loading state", () => {

@@ -17,11 +17,11 @@ const inputClass =
   "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
 const labelClass = "block text-sm font-semibold text-slate-950";
 
-export function CheckinClient() {
+export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase" }) {
   const [districtCode, setDistrictCode] = useState("dhaka");
   const [upazilaCode, setUpazilaCode] = useState("");
   const [totals, setTotals] = useState<DistrictTotal[]>([]);
-  const [mode, setMode] = useState<"demo" | "supabase" | null>(null);
+  const [mode, setMode] = useState<"demo" | "supabase" | null>(initialMode);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
