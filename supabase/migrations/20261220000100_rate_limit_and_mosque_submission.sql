@@ -206,7 +206,7 @@ BEGIN
   VALUES (p_scope, p_key_hash, v_window_start, 1, v_now)
   ON CONFLICT (scope, key_hash, window_start)
   DO UPDATE SET
-    request_count = pg_catalog.least(c.request_count + 1, p_limit + 1),
+    request_count = least(c.request_count + 1, p_limit + 1),
     updated_at = v_now
   RETURNING c.request_count INTO v_count;
 
@@ -216,7 +216,7 @@ BEGIN
     RETURN QUERY SELECT
       false,
       0,
-      pg_catalog.greatest(
+      greatest(
         1,
         pg_catalog.ceil(
           pg_catalog.date_part(

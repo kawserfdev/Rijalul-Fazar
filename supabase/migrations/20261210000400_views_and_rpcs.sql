@@ -286,7 +286,7 @@ BEGIN
     0,
     pg_catalog.now()
   )
-  ON CONFLICT (prayer_date, district_code, upazila_code)
+  ON CONFLICT ON CONSTRAINT district_daily_stats_pkey
   DO UPDATE SET
     self_reported_count = public.district_daily_stats.self_reported_count + 1,
     updated_at = pg_catalog.now();
