@@ -5,9 +5,11 @@ vi.mock("server-only", () => ({}));
 
 import { getPublicEnv, getRequiredPublicSupabaseEnv } from "@/lib/env";
 import {
+  getAllowPublicWrites,
   getCheckinDedupeSalt,
   getServerSecrets,
   getSupabaseServiceRoleKey,
+  parseAllowPublicWrites,
 } from "@/lib/env.server";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -174,5 +176,33 @@ describe("server environment validation (src/lib/env.server.ts)", () => {
     }
     expect(saltError).toContain("CHECKIN_DEDUPE_SALT");
     expect(saltError).not.toContain(sentinelSalt);
+  });
+});
+
+describe("ALLOW_PUBLIC_WRITES go-live switch (src/lib/env.server.ts)", () => {
+  afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
+  });
+
+  it("defaults to false when unset or blank", () => {
+    expect(parseAllowPublicWrites(undefined)).toBe(false);
+    expect(parseAllowPublicWrites("")).toBe(false);
+    expect(parseAllowPublicWrites("   ")).toBe(false);
+    delete process.env.ALLOW_PUBLIC_WRITES;
+    expect(getAllowPublicWrites()).toBe(false);
+  });
+
+  it("accepts only exact true/false strings", () => {
+    expect(parseAllowPublicWrites("true")).toBe(true);
+    expect(parseAllowPublicWrites(" true ")).toBe(true);
+    expect(parseAllowPublicWrites("false")).toBe(false);
+    process.env.ALLOW_PUBLIC_WRITES = "true";
+    expect(getAllowPublicWrites()).toBe(true);
+  });
+
+  it("rejects malformed values so typos cannot enable production writes", () => {
+    for (const bad of ["TRUE", "1", "yes", "on", "enabled", "truee"]) {
+      expect(() => parseAllowPublicWrites(bad)).toThrow(/ALLOW_PUBLIC_WRITES/);
+    }
   });
 });

@@ -2,9 +2,10 @@ import { demoNextPledgeSerial } from "@/lib/demo-store";
 import { formatPreviewSerial, formatSerial } from "@/lib/date";
 import { isDistrictCode } from "@/lib/districts";
 import {
+  checkDistributedWriteRateLimit,
   checkWriteRateLimit,
   getFeatureMode,
-  isProductionWriteBlocked,
+  isPublicWriteBlocked,
   jsonError,
   jsonOk,
   MESSAGES,
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   const mode = getFeatureMode();
-  if (isProductionWriteBlocked(mode)) {
+  if (isPublicWriteBlocked(mode)) {
     return jsonError(503, MESSAGES.productionBlocked);
   }
 
@@ -44,6 +45,14 @@ export async function POST(request: Request) {
       isPreviewSerial: true,
       startDate: getDhakaDateString(),
     });
+  }
+
+  const distributed = await checkDistributedWriteRateLimit("pledge", input.clientToken, request);
+  if (distributed.unavailable) {
+    return jsonError(503, MESSAGES.rateLimitUnavailable);
+  }
+  if (!distributed.allowed) {
+    return jsonError(429, MESSAGES.rateLimited, distributed.retryAfterSeconds);
   }
 
   try {
