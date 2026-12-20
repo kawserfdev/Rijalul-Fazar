@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
 import { COLORS, downloadCanvas, drawWrappedText, font } from "@/lib/canvas";
 import { getOrCreateClientToken } from "@/lib/client-token";
@@ -87,7 +88,13 @@ function drawCard(
   ctx.fillText("বিনামূল্যে · অরাজনৈতিক · গোপনীয়তা-সচেতন", cx, CARD_H - 110);
 }
 
-export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase" }) {
+export function PledgeClient({
+  initialMode,
+  turnstileSiteKey = null,
+}: {
+  initialMode: "demo" | "supabase";
+  turnstileSiteKey?: string | null;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [group, setGroup] = useState<ParticipantGroup>("youth");
   const [guardianConfirmed, setGuardianConfirmed] = useState(false);
@@ -98,6 +105,8 @@ export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase"
   const [result, setResult] = useState<PledgeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const isChild = group === "child_with_guardian";
   const allowedPresets = PARTICIPANT_GROUP_ALLOWED_PRESETS[group];
@@ -120,6 +129,10 @@ export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase"
   }, [redraw]);
 
   async function submit() {
+    if (turnstileSiteKey && !turnstileToken) {
+      setError("নিরাপত্তা যাচাই সম্পন্ন করে আবার চেষ্টা করুন।");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -135,6 +148,7 @@ export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase"
           mosqueId: null,
           isPublicWallVisible: isChild ? false : publicWall,
           clientToken: getOrCreateClientToken(),
+          turnstileToken,
         }),
       });
       const body = (await response.json()) as PledgeResult & {
@@ -150,6 +164,11 @@ export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase"
       setError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setSubmitting(false);
+      if (turnstileSiteKey) {
+        // Tokens are single-use: issue a fresh one for the next attempt.
+        setTurnstileToken(null);
+        setTurnstileReset((count) => count + 1);
+      }
     }
   }
 
@@ -279,9 +298,19 @@ export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase"
             <StatusState variant="error" title="অঙ্গীকার জমা হয়নি" description={error} />
           ) : null}
 
+          <TurnstileWidget
+            siteKey={turnstileSiteKey}
+            onToken={setTurnstileToken}
+            resetSignal={turnstileReset}
+          />
+
           <button
             type="submit"
-            disabled={submitting || (isChild && !guardianConfirmed)}
+            disabled={
+              submitting ||
+              (isChild && !guardianConfirmed) ||
+              (turnstileSiteKey !== null && !turnstileToken)
+            }
             className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "জমা হচ্ছে…" : "অঙ্গীকার করুন"}

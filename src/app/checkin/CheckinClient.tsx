@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
 import { getOrCreateClientToken } from "@/lib/client-token";
 import { toBanglaDigits } from "@/lib/date";
@@ -17,7 +18,13 @@ const inputClass =
   "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
 const labelClass = "block text-sm font-semibold text-slate-950";
 
-export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase" }) {
+export function CheckinClient({
+  initialMode,
+  turnstileSiteKey = null,
+}: {
+  initialMode: "demo" | "supabase";
+  turnstileSiteKey?: string | null;
+}) {
   const [districtCode, setDistrictCode] = useState("dhaka");
   const [upazilaCode, setUpazilaCode] = useState("");
   const [totals, setTotals] = useState<DistrictTotal[]>([]);
@@ -26,6 +33,8 @@ export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const loadTotals = useCallback(async () => {
     try {
@@ -72,6 +81,10 @@ export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase
   }, []);
 
   async function submit() {
+    if (turnstileSiteKey && !turnstileToken) {
+      setError("নিরাপত্তা যাচাই সম্পন্ন করে আবার চেষ্টা করুন।");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setMessage(null);
@@ -85,6 +98,7 @@ export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase
           mosqueId: null,
           pledgeId: null,
           clientToken: getOrCreateClientToken(),
+          turnstileToken,
         }),
       });
       const body = (await response.json()) as {
@@ -106,6 +120,11 @@ export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase
       setError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setSubmitting(false);
+      if (turnstileSiteKey) {
+        // Tokens are single-use: issue a fresh one for the next attempt.
+        setTurnstileToken(null);
+        setTurnstileReset((count) => count + 1);
+      }
     }
   }
 
@@ -171,9 +190,17 @@ export function CheckinClient({ initialMode }: { initialMode: "demo" | "supabase
         ) : null}
         {error ? <StatusState variant="error" title="সমস্যা হয়েছে" description={error} /> : null}
 
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onToken={setTurnstileToken}
+          resetSignal={turnstileReset}
+        />
+
         <button
           type="submit"
-          disabled={submitting || !upazilaCode.trim()}
+          disabled={
+            submitting || !upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)
+          }
           className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "জমা হচ্ছে…" : "আমি ফজরে জেগেছি"}

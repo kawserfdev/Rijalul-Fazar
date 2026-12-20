@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CheckinClient } from "./CheckinClient";
 import { getFeatureMode } from "@/lib/feature-mode.server";
+import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
 
 export const metadata: Metadata = {
   title: "আজকের ফজর চেক-ইন | রিজালুল ফজর",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function CheckinPage() {
-  return <CheckinClient initialMode={getFeatureMode()} />;
+  return <CheckinClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />;
 }
