@@ -244,6 +244,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      public_district_daily_stats: {
+        Row: {
+          prayer_date: string;
+          district_code: string;
+          upazila_code: string;
+          self_reported_display_count: number | null;
+          self_reported_suppressed: boolean;
+          verified_mosque_display_count: number | null;
+          verified_mosque_suppressed: boolean;
+        };
+        Relationships: [];
+      };
+      public_mosques: {
+        Row: {
+          id: string;
+          slug: string;
+          name_bn: string;
+          name_en: string | null;
+          district_code: string;
+          upazila_code: string;
+          area_label_bn: string | null;
+          verification_status: MosqueVerificationStatus;
+          verified_at: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       submit_public_pledge: {

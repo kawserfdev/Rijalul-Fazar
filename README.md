@@ -6,17 +6,19 @@
 
 ## Project Status
 
-- **Current Phase:** Milestone 1 — Phase 1A (Next.js + Bangla-First Foundation)
+- **Current Phase:** Milestone 1 — MVP feature layer on the Phase 1A/1B/1C foundation
 - **Implemented:**
   - Governance & hygiene baseline (`PROJECT_RULES.md`, `README.md`, `.gitignore`).
   - Next.js App Router with strict TypeScript, Tailwind CSS, ESLint, Prettier, and Vitest.
-  - Bangla-first mobile-first shell (`lang="bn"`, `Noto Sans Bengali`, `line-height: 1.7`, skip-to-content link, `44px` minimum touch targets, `SafeNoticeBanner`, reusable `StatusState` for loading/empty/error/success, and global `loading.tsx`/`error.tsx`/`not-found.tsx`).
+  - Bangla-first mobile-first shell (`lang="bn"`, `Noto Sans Bengali`, `line-height: 1.7`, skip-to-content link, `44px` minimum touch targets, `SafeNoticeBanner`, reusable `StatusState`, global `loading.tsx`/`error.tsx`/`not-found.tsx`, header navigation).
+  - Phase 1B: Supabase browser/server client separation, allow-listed server RPC writer, `.env.example`, environment validation, Zod validation schemas with preset-only pledge labels, HMAC dedupe hashing, and security/rate-limit utilities.
+  - Phase 1C (code only): PostgreSQL migrations, Row Level Security policies, public read views, and `submit_public_pledge` / `submit_self_reported_checkin` RPCs under `supabase/migrations/`. **These migrations have not been applied to any Supabase project by this change.**
+  - MVP features: **FajrKit** (`/fajrkit`, client-side poster PNG + print-ready attendance sheet), **40-day pledge** (`/pledge`, preset labels only, serial card), **self-reported check-in** (`/checkin`, 64 districts, aggregate-only totals), and **verified mosque list + moderation submission** (`/mosques`, honest empty state).
   - Minimal `GET /api/health` endpoint (`status`, `timestamp` only).
   - GitHub Actions CI workflow (`.github/workflows/ci.yml`) with secret scanning, lint, typecheck, unit/integration tests, and production build checks.
-- **Planned (Not Yet Implemented):**
-  - **Phase 1B:** Supabase browser/server client separation, `.env.example`, environment validation, and security/rate-limit utilities.
-  - **Phase 1C:** PostgreSQL migrations, Row Level Security (RLS) policies, and RLS verification tests.
-  - **Product Features (0 of 9 implemented):** Live Glowing Bangladesh Fajr Map, 40-Day Fajr Pledge Wall, FajrKit, Wake-Up Chain, FajrMap, Mosque QR Attendance, Parent Safety Guidance hub, Transparent Sponsor Board, and Organizer Dashboard.
+- **Demo mode:** Without Supabase env vars, pledge/check-in run in clearly-labelled in-memory demo mode (preview serials, data resets on restart, no invented counts presented as real). Mosque submissions wait in a pending-moderation queue; there is no public mosque-write RPC yet. Public write endpoints must not launch in production until distributed rate limiting and bot protection are configured (see `src/lib/security/rate-limit.ts`).
+- **Planned (Not Yet Implemented):** Wake-Up Chain, Mosque QR Attendance, Parent Safety Guidance hub, Transparent Sponsor Board, Organizer Dashboard, authoritative upazila registry, and the mobile app.
+- **Not yet verified:** Visual Bangla typography and canvas poster/card rendering in a real browser; Supabase migration application and RLS behaviour against a live project.
 
 ## Local Development & Verification Commands
 
@@ -30,7 +32,7 @@ npm run test:integration  # Run Vitest integration tests
 npm run build             # Verify production build
 ```
 
-No Supabase account or `.env` file is required to run or build Phase 1A.
+No Supabase account or `.env` file is required to run or build the MVP; it runs in labelled demo mode. To use Supabase, copy `.env.example` to `.env.local`, fill in your own project values, and apply the migrations in `supabase/migrations/` in order.
 
 ## Core Principles
 
@@ -45,7 +47,7 @@ All work in this repository is governed by [`PROJECT_RULES.md`](./PROJECT_RULES.
 ## Repository Hygiene & Secret-Protection Practices
 
 1. **Never commit secrets:** Keep `.env`, `.env.local`, API keys, Supabase service-role keys, tokens, and private keys strictly out of Git.
-2. **Use `.env.example` for templates only:** When Phase 1B introduces environment variables, document required keys in `.env.example` using empty or fake placeholder values only.
+2. **Use `.env.example` for templates only:** Document required keys in `.env.example` using empty or fake placeholder values only.
 3. **Never expose privileged keys in client code:** Supabase `service_role` keys must never appear in browser bundles, client components, logs, or screenshots.
 4. **Preserve Git history:** Never force-push or rewrite shared history on `main`.
 5. **Review before commit/deploy:** Summarize changes, risks, and executed checks before committing or deploying.
