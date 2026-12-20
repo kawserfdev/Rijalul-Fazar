@@ -87,7 +87,7 @@ function drawCard(
   ctx.fillText("বিনামূল্যে · অরাজনৈতিক · গোপনীয়তা-সচেতন", cx, CARD_H - 110);
 }
 
-export function PledgeClient() {
+export function PledgeClient({ initialMode }: { initialMode: "demo" | "supabase" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [group, setGroup] = useState<ParticipantGroup>("youth");
   const [guardianConfirmed, setGuardianConfirmed] = useState(false);
@@ -163,7 +163,7 @@ export function PledgeClient() {
         </p>
       </div>
 
-      <DemoModeNote />
+      {initialMode === "demo" ? <DemoModeNote /> : null}
 
       <div className="grid gap-8 md:grid-cols-2">
         <form

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PledgeClient } from "./PledgeClient";
+import { getFeatureMode } from "@/lib/feature-mode.server";
 
 export const metadata: Metadata = {
   title: "৪০ দিনের ফজর অঙ্গীকার | রিজালুল ফজর",
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function PledgePage() {
-  return <PledgeClient />;
+  return <PledgeClient initialMode={getFeatureMode()} />;
 }
