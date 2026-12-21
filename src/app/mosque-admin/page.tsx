@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 import { redirect } from "next/navigation";
 import { toBanglaDigits } from "@/lib/date";
 import { PendingButton } from "@/components/ui/PendingButton";
@@ -78,12 +78,12 @@ export default async function MosqueAdminPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link
+              <PendingLink
                 href={`/fajrkit?mosque=${encodeURIComponent(mosque.name_bn)}`}
                 className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-white"
               >
                 FajrKit পোস্টার ও হাজিরা খাতা
-              </Link>
+              </PendingLink>
             </div>
 
             <form action={updateMosqueInfoAction} className="grid gap-3 sm:grid-cols-2">

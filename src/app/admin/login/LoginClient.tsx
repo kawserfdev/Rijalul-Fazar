@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { Spinner } from "@/components/ui/PendingButton";
+import { ActionButton } from "@/components/ui/PendingButton";
 
 export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
   const [email, setEmail] = useState("");
@@ -56,38 +56,24 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
           autoComplete="email"
         />
       </label>
-      <button
-        type="button"
+      <ActionButton
+        pending={busy === "magic"}
+        pendingText="অপেক্ষা করুন… লিংক পাঠানো হচ্ছে"
         disabled={busy !== null || !email.includes("@")}
-        aria-busy={busy === "magic"}
         onClick={sendMagicLink}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-white disabled:cursor-wait disabled:opacity-60"
+        className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-white"
       >
-        {busy === "magic" ? (
-          <>
-            <Spinner />
-            <span>লিংক পাঠানো হচ্ছে…</span>
-          </>
-        ) : (
-          "Email-এ login লিংক পাঠাও"
-        )}
-      </button>
-      <button
-        type="button"
+        Email-এ login লিংক পাঠাও
+      </ActionButton>
+      <ActionButton
+        pending={busy === "google"}
+        pendingText="অপেক্ষা করুন… Google-এ নেওয়া হচ্ছে"
         disabled={busy !== null}
-        aria-busy={busy === "google"}
         onClick={googleLogin}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 disabled:cursor-wait disabled:opacity-60"
+        className="min-h-11 w-full rounded-xl border px-4"
       >
-        {busy === "google" ? (
-          <>
-            <Spinner />
-            <span>Google-এ নেওয়া হচ্ছে…</span>
-          </>
-        ) : (
-          "Google দিয়ে login"
-        )}
-      </button>
+        Google দিয়ে login
+      </ActionButton>
       {message ? (
         <p role="status" className="text-slate-700">
           {message}

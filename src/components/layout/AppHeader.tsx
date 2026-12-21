@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 
 export function AppHeader() {
   return (
@@ -11,7 +11,7 @@ export function AppHeader() {
       </a>
 
       <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link
+        <PendingLink
           href="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-emerald-900 no-underline hover:text-emerald-700"
         >
@@ -25,51 +25,51 @@ export function AppHeader() {
             <span className="text-lg font-bold tracking-tight">রিজালুল ফজর</span>
             <span className="text-xs font-medium text-slate-600">Rijalul Fajr</span>
           </span>
-        </Link>
+        </PendingLink>
 
         <nav aria-label="প্রধান নেভিগেশন" className="flex flex-wrap items-center gap-1 sm:gap-2">
-          <Link
+          <PendingLink
             href="/"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             হোম
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/fajrkit"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             FajrKit
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/pledge"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             অঙ্গীকার
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/wall"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             দেয়াল
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/checkin"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             চেক-ইন
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/safety"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             নিরাপত্তা
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/mosques"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             মসজিদ
-          </Link>
+          </PendingLink>
         </nav>
       </div>
     </header>

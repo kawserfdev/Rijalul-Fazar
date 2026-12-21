@@ -1,7 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+
+/**
+ * Standing UI rule (user, 2026-12-21): EVERY button on this site —
+ * current and future — must show a visible loading state on click:
+ * spinner + "অপেক্ষা করুন…", disabled, no double click.
+ * Use PendingButton for form submits (server actions), ActionButton
+ * for client-side actions, and PendingLink for navigation links.
+ * Do not add a raw <button> or <Link> without a pending state.
+ */
 
 export function Spinner() {
   return (
@@ -12,6 +22,16 @@ export function Spinner() {
   );
 }
 
+function PendingContent({ pendingText }: { pendingText: string }) {
+  return (
+    <>
+      <Spinner />
+      <span>{pendingText}</span>
+    </>
+  );
+}
+
+/** Submit button for <form action={...}> server actions. */
 export function PendingButton({
   children,
   pendingText = "অপেক্ষা করুন…",
@@ -29,14 +49,101 @@ export function PendingButton({
       aria-busy={pending}
       className={`inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >
-      {pending ? (
-        <>
-          <Spinner />
-          <span>{pendingText}</span>
-        </>
-      ) : (
-        children
-      )}
+      {pending ? <PendingContent pendingText={pendingText} /> : children}
     </button>
+  );
+}
+
+/**
+ * Button for client-side actions. Pending state comes from the
+ * `pending` prop (e.g. a submitting flag) and/or its own click:
+ * instant local actions still show a brief pressed state so the
+ * click is visibly registered, and double clicks are ignored.
+ */
+export function ActionButton({
+  children,
+  pendingText = "অপেক্ষা করুন…",
+  className = "",
+  type = "button",
+  disabled = false,
+  pending = false,
+  onClick,
+}: {
+  children: ReactNode;
+  pendingText?: string;
+  className?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  pending?: boolean;
+  onClick?: () => unknown;
+}) {
+  const [clicked, setClicked] = useState(false);
+  const busyRef = useRef(false);
+  const isPending = pending || clicked;
+
+  async function handleClick() {
+    if (busyRef.current || pending) return;
+    busyRef.current = true;
+    setClicked(true);
+    const started = Date.now();
+    try {
+      await onClick?.();
+    } finally {
+      const remaining = 400 - (Date.now() - started);
+      if (remaining > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
+      busyRef.current = false;
+      setClicked(false);
+    }
+  }
+
+  return (
+    <button
+      type={type}
+      disabled={disabled || isPending}
+      aria-busy={isPending}
+      onClick={type === "submit" ? undefined : handleClick}
+      className={`inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60 ${className}`}
+    >
+      {isPending ? <PendingContent pendingText={pendingText} /> : children}
+    </button>
+  );
+}
+
+/**
+ * Navigation link with a visible pending state: on click it shows
+ * spinner + "অপেক্ষা করুন…" and ignores further clicks until the
+ * next page renders.
+ */
+export function PendingLink({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const [pending, setPending] = useState(false);
+
+  function handleClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (pending) {
+      event.preventDefault();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setPending(true);
+  }
+
+  return (
+    <Link
+      href={href}
+      onClick={handleClick}
+      aria-busy={pending}
+      className={`inline-flex items-center justify-center gap-2 ${pending ? "cursor-wait opacity-60" : ""} ${className}`}
+    >
+      {pending ? <PendingContent pendingText="অপেক্ষা করুন…" /> : children}
+    </Link>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 import { PledgeClient } from "./PledgeClient";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
@@ -16,9 +16,12 @@ export default function PledgePage() {
       <PledgeClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />
       <p className="text-sm leading-[1.7] text-slate-700">
         শিশুর অঙ্গীকারের আগে{" "}
-        <Link href="/safety" className="font-semibold text-emerald-800 hover:text-emerald-900">
+        <PendingLink
+          href="/safety"
+          className="font-semibold text-emerald-800 hover:text-emerald-900"
+        >
           অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা
-        </Link>{" "}
+        </PendingLink>{" "}
         পড়ে নিন — শিশুরা সবসময় অভিভাবকের সাথে মসজিদে যাবে।
       </p>
     </div>

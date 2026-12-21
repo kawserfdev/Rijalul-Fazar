@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 
 export const metadata: Metadata = {
   title: "অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা | রিজালুল ফজর",
@@ -123,18 +123,18 @@ export default function SafetyPage() {
           দেখতে পারেন।
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link
+          <PendingLink
             href="/pledge"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
           >
             অঙ্গীকার করুন
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/mosques"
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 no-underline transition-colors hover:bg-slate-50"
           >
             মসজিদ খুঁজুন
-          </Link>
+          </PendingLink>
         </div>
       </section>
     </div>

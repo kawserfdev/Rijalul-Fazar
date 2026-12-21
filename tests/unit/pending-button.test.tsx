@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PendingButton } from "@/components/ui/PendingButton";
+import { ActionButton, PendingButton, PendingLink } from "@/components/ui/PendingButton";
+import { vi } from "vitest";
 
 afterEach(cleanup);
 
@@ -22,5 +23,40 @@ describe("PendingButton", () => {
     expect(pending).toHaveAttribute("aria-busy", "true");
     resolveAction();
     await waitFor(() => expect(screen.getByRole("button", { name: "অনুমোদন" })).toBeEnabled());
+  });
+});
+
+describe("ActionButton", () => {
+  it("shows pending state on click and ignores double clicks", async () => {
+    const onClick = vi.fn();
+    render(<ActionButton onClick={onClick}>ডাউনলোড করুন</ActionButton>);
+    const button = screen.getByRole("button", { name: "ডাউনলোড করুন" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    const pending = await screen.findByRole("button", { name: /অপেক্ষা করুন/ });
+    expect(pending).toBeDisabled();
+    expect(pending).toHaveAttribute("aria-busy", "true");
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "ডাউনলোড করুন" })).toBeEnabled());
+  });
+
+  it("shows pending state from the pending prop (form submits)", () => {
+    render(
+      <ActionButton type="submit" pending>
+        অঙ্গীকার করুন
+      </ActionButton>
+    );
+    const pending = screen.getByRole("button", { name: /অপেক্ষা করুন/ });
+    expect(pending).toBeDisabled();
+    expect(pending).toHaveAttribute("aria-busy", "true");
+  });
+});
+
+describe("PendingLink", () => {
+  it("shows pending state after click", async () => {
+    render(<PendingLink href="/pledge">অঙ্গীকার</PendingLink>);
+    fireEvent.click(screen.getByRole("link", { name: "অঙ্গীকার" }));
+    const pending = await screen.findByRole("link", { name: /অপেক্ষা করুন/ });
+    expect(pending).toHaveAttribute("aria-busy", "true");
   });
 });

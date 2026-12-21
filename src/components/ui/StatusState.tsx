@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
 
 export type StatusVariant = "loading" | "empty" | "error" | "success";
 
@@ -81,24 +81,23 @@ export function StatusState({
 
         {actionLabel && onAction ? (
           <div className="pt-1">
-            <button
-              type="button"
+            <ActionButton
               onClick={onAction}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-900"
+              className="min-h-11 min-w-11 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-900"
             >
               {actionLabel}
-            </button>
+            </ActionButton>
           </div>
         ) : null}
 
         {actionLabel && !onAction && actionHref ? (
           <div className="pt-1">
-            <Link
+            <PendingLink
               href={actionHref}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
+              className="min-h-11 min-w-11 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
             >
               {actionLabel}
-            </Link>
+            </PendingLink>
           </div>
         ) : null}
       </div>

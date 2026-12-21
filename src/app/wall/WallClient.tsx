@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { StatusState } from "@/components/ui/StatusState";
 import { formatDateBn, formatSerial } from "@/lib/date";
@@ -93,9 +93,12 @@ export function WallClient({ initialMode }: { initialMode: "demo" | "supabase" }
 
       <p className="text-sm leading-[1.7] text-slate-700">
         নিজের অঙ্গীকার যোগ করতে{" "}
-        <Link href="/pledge" className="font-semibold text-emerald-800 hover:text-emerald-900">
+        <PendingLink
+          href="/pledge"
+          className="font-semibold text-emerald-800 hover:text-emerald-900"
+        >
           ৪০ দিনের অঙ্গীকার
-        </Link>{" "}
+        </PendingLink>{" "}
         করুন — প্রকাশ্যে দেখানো সম্পূর্ণ ঐচ্ছিক।
       </p>
     </div>
