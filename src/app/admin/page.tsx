@@ -3,11 +3,16 @@ import { redirect } from "next/navigation";
 import { getAdminAuthState } from "@/lib/admin/auth.server";
 import { fetchAdminDashboard } from "@/lib/admin/data.server";
 import { toBanglaDigits } from "@/lib/date";
-import { PendingButton } from "@/components/ui/PendingButton";
+import { PendingButton, PendingLink } from "@/components/ui/PendingButton";
+import { fetchLatestCampaign, fetchSponsors } from "@/lib/admin/phase2.server";
 import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
 import {
   approveMosqueAction,
   createMosqueAction,
+  createSponsorAction,
+  deleteSponsorAction,
+  saveCampaignAction,
+  updateSponsorAction,
   inviteMosqueAdminAction,
   rejectMosqueAction,
   removeMosqueAdminAction,
@@ -40,9 +45,11 @@ export default async function AdminPage() {
     );
   }
 
-  const [data, verifiedMosques] = await Promise.all([
+  const [data, verifiedMosques, campaign, sponsors] = await Promise.all([
     fetchAdminDashboard(),
     fetchVerifiedMosquesWithAdmins(),
+    fetchLatestCampaign(),
+    fetchSponsors(false),
   ]);
 
   return (
@@ -259,6 +266,145 @@ export default async function AdminPage() {
             মসজিদ যোগ করুন
           </PendingButton>
         </form>
+      </section>
+
+      <section aria-label="ক্যাম্পেইন ব্যবস্থাপনা" className="rounded-2xl border bg-white p-4">
+        <h2 className="text-xl font-bold">ক্যাম্পেইন ব্যবস্থাপনা</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          সক্রিয় থাকলে হোমপেজে দেখাবে। Migration চালানো না হলে সংরক্ষণ হবে না।
+        </p>
+        <form action={saveCampaignAction} className="mt-3 grid gap-2">
+          <input
+            name="title"
+            required
+            defaultValue={campaign?.title ?? ""}
+            placeholder="ক্যাম্পেইনের শিরোনাম"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <textarea
+            name="announcement"
+            defaultValue={campaign?.announcement ?? ""}
+            placeholder="ঘোষণার লেখা"
+            rows={3}
+            className="rounded-xl border px-3 py-2"
+          />
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="date"
+              name="start_date"
+              defaultValue={campaign?.start_date ?? ""}
+              className="min-h-11 rounded-xl border px-3"
+              aria-label="শুরুর তারিখ"
+            />
+            <input
+              type="date"
+              name="end_date"
+              defaultValue={campaign?.end_date ?? ""}
+              className="min-h-11 rounded-xl border px-3"
+              aria-label="শেষের তারিখ"
+            />
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="is_active"
+                defaultChecked={campaign?.is_active ?? false}
+              />
+              সক্রিয় (হোমপেজে দেখাও)
+            </label>
+          </div>
+          <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+            ক্যাম্পেইন সংরক্ষণ
+          </PendingButton>
+        </form>
+      </section>
+
+      <section aria-label="পৃষ্ঠপোষক ব্যবস্থাপনা" className="rounded-2xl border bg-white p-4">
+        <h2 className="text-xl font-bold">পৃষ্ঠপোষক ব্যবস্থাপনা</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          সক্রিয় পৃষ্ঠপোষক /sponsors পৃষ্ঠায় স্বচ্ছভাবে দেখাবে; পরিমাণ ঐচ্ছিক।
+        </p>
+        {sponsors.length === 0 ? (
+          <p className="mt-2 text-slate-600">কোনো পৃষ্ঠপোষক নেই।</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {sponsors.map((sponsor) => (
+              <li key={sponsor.id} className="rounded-xl border p-3">
+                <form action={updateSponsorAction} className="flex flex-wrap gap-2">
+                  <input type="hidden" name="id" value={sponsor.id} />
+                  <input
+                    name="name"
+                    required
+                    defaultValue={sponsor.name}
+                    className="min-h-11 flex-1 rounded-xl border px-3"
+                    aria-label="পৃষ্ঠপোষকের নাম"
+                  />
+                  <input
+                    name="note"
+                    defaultValue={sponsor.note ?? ""}
+                    placeholder="নোট"
+                    className="min-h-11 flex-1 rounded-xl border px-3"
+                    aria-label="নোট"
+                  />
+                  <input
+                    name="amount_bdt"
+                    inputMode="decimal"
+                    defaultValue={sponsor.amount_bdt ?? ""}
+                    placeholder="পরিমাণ (টাকা, ঐচ্ছিক)"
+                    className="min-h-11 rounded-xl border px-3"
+                    aria-label="পরিমাণ"
+                  />
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" name="is_active" defaultChecked={sponsor.is_active} />
+                    সক্রিয়
+                  </label>
+                  <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+                    সংরক্ষণ
+                  </PendingButton>
+                </form>
+                <form action={deleteSponsorAction} className="mt-2">
+                  <input type="hidden" name="id" value={sponsor.id} />
+                  <PendingButton className="min-h-11 rounded-xl border px-4">
+                    মুছে ফেলুন
+                  </PendingButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action={createSponsorAction} className="mt-3 flex flex-wrap gap-2">
+          <input
+            name="name"
+            required
+            placeholder="নতুন পৃষ্ঠপোষকের নাম"
+            className="min-h-11 flex-1 rounded-xl border px-3"
+          />
+          <input name="note" placeholder="নোট" className="min-h-11 flex-1 rounded-xl border px-3" />
+          <input
+            name="amount_bdt"
+            inputMode="decimal"
+            placeholder="পরিমাণ (টাকা, ঐচ্ছিক)"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="is_active" defaultChecked /> সক্রিয়
+          </label>
+          <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+            পৃষ্ঠপোষক যোগ করুন
+          </PendingButton>
+        </form>
+      </section>
+
+      <section aria-label="রিপোর্ট" className="rounded-2xl border bg-white p-4">
+        <h2 className="text-xl font-bold">রিপোর্ট (CSV)</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          শুধু সমষ্টিগত হিসাব — ব্যক্তিগত শিশু তথ্য বা যোগাযোগ নেই; চেক-ইন self-reported লেবেলসহ।
+        </p>
+        <PendingLink
+          href="/admin/report.csv"
+          className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-white no-underline"
+        >
+          CSV রিপোর্ট download
+        </PendingLink>
       </section>
 
       <section aria-label="জেলাভিত্তিক হিসাব">

@@ -71,6 +71,12 @@ export function AppHeader() {
             নিরাপত্তা
           </PendingLink>
           <PendingLink
+            href="/sponsors"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            পৃষ্ঠপোষক
+          </PendingLink>
+          <PendingLink
             href="/mosques"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >

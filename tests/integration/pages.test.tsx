@@ -10,8 +10,8 @@ import HomePage from "@/app/page";
 afterEach(cleanup);
 
 describe("App Router pages and global states", () => {
-  it("renders HomePage with Bangla mission, safety banner, and honest empty status", () => {
-    render(<HomePage />);
+  it("renders HomePage with Bangla mission, safety banner, and honest empty status", async () => {
+    render(await HomePage());
 
     expect(
       screen.getByRole("heading", { level: 1, name: /নিরাপদ ও নিয়মিত ফজরের নামাজের অভ্যাস/ })
@@ -20,7 +20,7 @@ describe("App Router pages and global states", () => {
     expect(screen.getByRole("status")).toHaveAttribute("data-status-variant", "empty");
   });
 
-  it("shows live status instead of demo banner when Supabase env is configured", () => {
+  it("shows live status instead of demo banner when Supabase env is configured", async () => {
     const keys = [
       "NEXT_PUBLIC_SUPABASE_URL",
       "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -33,7 +33,7 @@ describe("App Router pages and global states", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test-key-123456";
     process.env.CHECKIN_DEDUPE_SALT = "test-salt-value-at-least-32-chars-long";
     try {
-      render(<HomePage />);
+      render(await HomePage());
       expect(screen.getByText(/ডাটাবেজ সংযুক্ত/)).toBeInTheDocument();
       expect(screen.queryByText(/ডেমো মোডে চলছে/)).not.toBeInTheDocument();
     } finally {
