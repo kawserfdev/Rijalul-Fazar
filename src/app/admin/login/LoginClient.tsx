@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { ActionButton } from "@/components/ui/PendingButton";
 
 export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"magic" | "google" | null>(null);
 
   async function sendMagicLink() {
-    setBusy(true);
+    setBusy("magic");
     setMessage(null);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -25,12 +26,12 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
     } catch {
       setMessage("কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function googleLogin() {
-    setBusy(true);
+    setBusy("google");
     try {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signInWithOAuth({
@@ -39,7 +40,7 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
       });
     } catch {
       setMessage("Google login চালু করা যায়নি।");
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -55,22 +56,24 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
           autoComplete="email"
         />
       </label>
-      <button
-        type="button"
-        disabled={busy || !email.includes("@")}
+      <ActionButton
+        pending={busy === "magic"}
+        pendingText="অপেক্ষা করুন… লিংক পাঠানো হচ্ছে"
+        disabled={busy !== null || !email.includes("@")}
         onClick={sendMagicLink}
-        className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-white disabled:opacity-50"
+        className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-white"
       >
         Email-এ login লিংক পাঠাও
-      </button>
-      <button
-        type="button"
-        disabled={busy}
+      </ActionButton>
+      <ActionButton
+        pending={busy === "google"}
+        pendingText="অপেক্ষা করুন… Google-এ নেওয়া হচ্ছে"
+        disabled={busy !== null}
         onClick={googleLogin}
-        className="min-h-11 w-full rounded-xl border px-4 disabled:opacity-50"
+        className="min-h-11 w-full rounded-xl border px-4"
       >
         Google দিয়ে login
-      </button>
+      </ActionButton>
       {message ? (
         <p role="status" className="text-slate-700">
           {message}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ActionButton } from "@/components/ui/PendingButton";
 
 /**
  * Cloudflare Turnstile widget, rendered explicitly without any npm
@@ -163,8 +164,7 @@ export function TurnstileWidget({
             নিরাপত্তা যাচাই লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন, বিজ্ঞাপন-রোধী (ad-blocker) থাকলে
             এই সাইটের জন্য বন্ধ করে আবার চেষ্টা করুন।
           </p>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => {
               setStatus("loading");
               setRetryCount((count) => count + 1);
@@ -172,7 +172,7 @@ export function TurnstileWidget({
             className="min-h-11 rounded-xl border border-emerald-800 px-4 py-2 font-semibold text-emerald-900 hover:bg-emerald-50"
           >
             আবার চেষ্টা করুন
-          </button>
+          </ActionButton>
         </div>
       ) : (
         <p className="text-sm leading-[1.7] text-slate-600">

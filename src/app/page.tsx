@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 import { SafeNoticeBanner } from "@/components/ui/SafeNoticeBanner";
 import { StatusState } from "@/components/ui/StatusState";
 import { getFeatureMode } from "@/lib/feature-mode.server";
@@ -44,18 +44,18 @@ export default function HomePage() {
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link
+          <PendingLink
             href="/safety"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
           >
             নিরাপত্তা নির্দেশনা পড়ুন
-          </Link>
-          <Link
+          </PendingLink>
+          <PendingLink
             href="/fajrkit"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 no-underline transition-colors hover:bg-slate-50"
           >
             পোস্টার বানান
-          </Link>
+          </PendingLink>
         </div>
       </section>
 
@@ -88,12 +88,12 @@ export default function HomePage() {
             >
               <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
               <p className="mt-1.5 text-sm leading-[1.7] text-slate-600">{item.detail}</p>
-              <Link
+              <PendingLink
                 href={item.href}
                 className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 no-underline hover:text-emerald-900"
               >
                 ব্যবহার করুন →
-              </Link>
+              </PendingLink>
             </article>
           ))}
         </div>

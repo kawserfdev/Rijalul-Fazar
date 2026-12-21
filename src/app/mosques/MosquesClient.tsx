@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
+import { ActionButton } from "@/components/ui/PendingButton";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
 
 type Mosque = {
@@ -313,13 +314,14 @@ export function MosquesClient({
             resetSignal={turnstileReset}
           />
 
-          <button
+          <ActionButton
             type="submit"
-            disabled={submitting || (turnstileSiteKey !== null && !turnstileToken)}
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+            pending={submitting}
+            disabled={turnstileSiteKey !== null && !turnstileToken}
+            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
           >
-            {submitting ? "জমা হচ্ছে…" : "যাচাইয়ের জন্য জমা দিন"}
-          </button>
+            যাচাইয়ের জন্য জমা দিন
+          </ActionButton>
         </form>
       </section>
     </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StatusState } from "@/components/ui/StatusState";
+import { ActionButton } from "@/components/ui/PendingButton";
 import { COLORS, downloadCanvas, drawWrappedText, font } from "@/lib/canvas";
 import { DISTRICTS } from "@/lib/districts";
 import { formatDateBn, toBanglaDigits } from "@/lib/date";
@@ -234,16 +235,15 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
             className="w-full rounded-2xl border border-emerald-100 shadow-sm"
             aria-label="পোস্টারের প্রিভিউ"
           />
-          <button
-            type="button"
+          <ActionButton
             disabled={!form.mosqueName}
             onClick={() =>
               canvasRef.current && downloadCanvas(canvasRef.current, "rijalul-fajr-poster.png")
             }
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900"
           >
             পোস্টার ডাউনলোড করুন (PNG)
-          </button>
+          </ActionButton>
         </div>
       </div>
 
@@ -252,13 +252,12 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
           <h2 className="text-2xl font-bold text-slate-950">
             {toBanglaDigits(days)} দিনের হাজিরা শিট
           </h2>
-          <button
-            type="button"
+          <ActionButton
             onClick={() => window.print()}
             className="min-h-11 rounded-xl bg-amber-600 px-5 font-semibold text-white hover:opacity-90"
           >
             প্রিন্ট করুন / PDF সেভ করুন
-          </button>
+          </ActionButton>
         </div>
         <p className="no-print text-sm text-slate-700">
           নামের ঘর খালি রাখা হয়েছে — হাতে লিখে পূরণ করুন। শিশুদের ফোন নম্বর বা ঠিকানা এই শিটে লিখবেন না।

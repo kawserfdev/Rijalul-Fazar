@@ -71,6 +71,7 @@ These rules are mandatory and non-negotiable:
 - **Validation:** Validate user input on both client and server where appropriate.
 - **Database Security:** Use Supabase Row Level Security (RLS) for database access. Never put privileged Supabase service-role credentials in browser code.
 - **Complete UI States:** Add loading, empty, error, and success states to user-facing workflows.
+- **Button Loading State (standing rule, 2026-12-21):** Every button and navigation link on the site — current and future — must show a visible loading state on click: spinner + "অপেক্ষা করুন…", disabled while pending, and double clicks ignored. Use `PendingButton` for server-action form submits, `ActionButton` for client-side actions/submits, and `PendingLink` for navigation links (all in `src/components/ui/PendingButton.tsx`). Never add a raw `<button>` or `<Link>` without a pending state.
 - **Mobile-First & Bangla Typography:** Design mobile-first and verify that Bangla text renders cleanly across screen sizes without broken shaping, clipping, or layout overflow.
 - **Client-Side Generation:** Keep poster and PDF generation client-side where feasible to minimize cost and server load.
 - **Performance Honesty:** Use caching and rate limiting where appropriate, but never promise traffic capacity without load testing.

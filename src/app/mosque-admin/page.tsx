@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/PendingButton";
 import { redirect } from "next/navigation";
 import { toBanglaDigits } from "@/lib/date";
+import { PendingButton } from "@/components/ui/PendingButton";
 import { getMosqueAdminAuthState } from "@/lib/mosque-admin/auth.server";
 import { fetchOwnMosques } from "@/lib/mosque-admin/data.server";
 import { updateMosqueInfoAction } from "./actions";
@@ -77,12 +78,12 @@ export default async function MosqueAdminPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link
+              <PendingLink
                 href={`/fajrkit?mosque=${encodeURIComponent(mosque.name_bn)}`}
                 className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-white"
               >
                 FajrKit পোস্টার ও হাজিরা খাতা
-              </Link>
+              </PendingLink>
             </div>
 
             <form action={updateMosqueInfoAction} className="grid gap-3 sm:grid-cols-2">
@@ -106,9 +107,9 @@ export default async function MosqueAdminPage() {
                   className="mt-1 min-h-11 w-full rounded-xl border px-3"
                 />
               </label>
-              <button className="min-h-11 rounded-xl border px-4 sm:col-span-2">
+              <PendingButton className="min-h-11 rounded-xl border px-4 sm:col-span-2">
                 তথ্য হালনাগাদ করুন
-              </button>
+              </PendingButton>
             </form>
           </section>
         ))

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
+import { ActionButton } from "@/components/ui/PendingButton";
 import { getOrCreateClientToken } from "@/lib/client-token";
 import { toBanglaDigits } from "@/lib/date";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
@@ -196,15 +197,14 @@ export function CheckinClient({
           resetSignal={turnstileReset}
         />
 
-        <button
+        <ActionButton
           type="submit"
-          disabled={
-            submitting || !upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)
-          }
-          className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+          pending={submitting}
+          disabled={!upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)}
+          className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
         >
-          {submitting ? "জমা হচ্ছে…" : "আমি ফজরে জেগেছি"}
-        </button>
+          আমি ফজরে জেগেছি
+        </ActionButton>
       </form>
 
       <section aria-labelledby="district-totals-heading" className="space-y-4">

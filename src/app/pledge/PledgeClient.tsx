@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
+import { ActionButton } from "@/components/ui/PendingButton";
 import { COLORS, downloadCanvas, drawWrappedText, font } from "@/lib/canvas";
 import { getOrCreateClientToken } from "@/lib/client-token";
 import { formatDateBn } from "@/lib/date";
@@ -305,17 +306,16 @@ export function PledgeClient({
             resetSignal={turnstileReset}
           />
 
-          <button
+          <ActionButton
             type="submit"
+            pending={submitting}
             disabled={
-              submitting ||
-              (isChild && !guardianConfirmed) ||
-              (turnstileSiteKey !== null && !turnstileToken)
+              (isChild && !guardianConfirmed) || (turnstileSiteKey !== null && !turnstileToken)
             }
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
           >
-            {submitting ? "জমা হচ্ছে…" : "অঙ্গীকার করুন"}
-          </button>
+            অঙ্গীকার করুন
+          </ActionButton>
         </form>
 
         <div className="space-y-4">
@@ -341,8 +341,7 @@ export function PledgeClient({
                     className="w-full rounded-2xl border border-emerald-100 shadow-sm"
                     aria-label="অঙ্গীকার কার্ডের প্রিভিউ"
                   />
-                  <button
-                    type="button"
+                  <ActionButton
                     onClick={() =>
                       canvasRef.current &&
                       downloadCanvas(canvasRef.current, "rijalul-fajr-pledge-card.png")
@@ -350,7 +349,7 @@ export function PledgeClient({
                     className="min-h-11 w-full rounded-xl bg-amber-600 px-5 py-2.5 font-semibold text-white hover:bg-amber-700"
                   >
                     কার্ড ডাউনলোড করুন (PNG)
-                  </button>
+                  </ActionButton>
                 </>
               ) : null}
             </>
