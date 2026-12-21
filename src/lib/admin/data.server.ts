@@ -2,7 +2,13 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { getRequiredPublicSupabaseEnv } from "@/lib/env";
 import { getSupabaseServiceRoleKey } from "@/lib/env.server";
-import { shapeWallModeration, type WallModerationRow } from "./shaping";
+import {
+  shapeDistrictStats,
+  shapeWallModeration,
+  slugifyMosque,
+  type DistrictStat,
+  type WallModerationRow,
+} from "./shaping";
 
 /**
  * Privileged admin data access. Server-only; callers MUST verify the
@@ -26,11 +32,37 @@ export interface PendingMosque {
   organizer_contact: string | null;
 }
 
+export interface AdminMosque {
+  id: string;
+  slug: string;
+  name_bn: string;
+  district_code: string;
+  upazila_code: string;
+  area_label_bn: string | null;
+  verification_status: string;
+  is_active: boolean;
+  fajr_jamaat_time: string | null;
+}
+export interface AuditEntry {
+  actor_email: string;
+  action: string;
+  entity: string;
+  entity_id: string;
+  created_at: string;
+}
 export interface AdminDashboardData {
   pendingMosques: PendingMosque[];
+  allMosques: AdminMosque[];
+  districtStats: DistrictStat[];
+  auditLog: AuditEntry[];
   wallRows: WallModerationRow[];
   childPledgeCount: number;
-  stats: { totalPledges: number; todayCheckins: number; verifiedMosques: number };
+  stats: {
+    totalPledges: number;
+    todayCheckins: number;
+    verifiedMosques: number;
+    pendingMosques: number;
+  };
 }
 
 function dhakaToday(): string {
@@ -40,7 +72,17 @@ function dhakaToday(): string {
 export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
   const client = createAdminClient();
 
-  const [pending, wall, childCount, pledgeCount, checkinCount, mosqueCount] = await Promise.all([
+  const [
+    pending,
+    wall,
+    childCount,
+    pledgeCount,
+    checkinCount,
+    mosqueCount,
+    pendingCount,
+    districtPledges,
+    districtCheckins,
+  ] = await Promise.all([
     client
       .from("mosques")
       .select("id,name_bn,district_code,upazila_code,area_label_bn,created_at")
@@ -71,7 +113,51 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       .select("id", { count: "exact", head: true })
       .eq("verification_status", "verified")
       .eq("is_active", true),
+    client
+      .from("mosques")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "pending"),
+    client
+      .from("pledges")
+      .select("district_code")
+      .neq("participant_group", "child_with_guardian")
+      .limit(10000),
+    client
+      .from("district_daily_stats")
+      .select("district_code,self_reported_count")
+      .eq("prayer_date", dhakaToday()),
   ]);
+  // All mosques; fajr_jamaat_time may not exist until migration applied.
+  let allMosques: AdminMosque[] = [];
+  {
+    const withTime = await client
+      .from("mosques")
+      .select(
+        "id,slug,name_bn,district_code,upazila_code,area_label_bn,verification_status,is_active,fajr_jamaat_time"
+      )
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (!withTime.error) {
+      allMosques = (withTime.data ?? []) as AdminMosque[];
+    } else {
+      const basic = await client
+        .from("mosques")
+        .select(
+          "id,slug,name_bn,district_code,upazila_code,area_label_bn,verification_status,is_active"
+        )
+        .order("created_at", { ascending: true })
+        .limit(500);
+      allMosques = ((basic.data ?? []) as Omit<AdminMosque, "fajr_jamaat_time">[]).map((row) => ({
+        ...row,
+        fajr_jamaat_time: null,
+      }));
+    }
+  }
+  let auditLog: AuditEntry[] = [];
+  {
+    const { data } = await client.rpc("admin_list_audit_log", { p_limit: 50 });
+    auditLog = (data ?? []) as AuditEntry[];
+  }
 
   const pendingRows = pending.data ?? [];
   // Organizer contacts live in app_private (not API-exposed); read via
@@ -87,6 +173,12 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
   }
 
   return {
+    allMosques,
+    districtStats: shapeDistrictStats(
+      (districtPledges.data ?? []) as { district_code: string }[],
+      (districtCheckins.data ?? []) as { district_code: string; self_reported_count: number }[]
+    ),
+    auditLog,
     pendingMosques: pendingRows.map((row) => ({
       ...row,
       organizer_contact: contacts.get(row.id) ?? null,
@@ -97,6 +189,7 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       totalPledges: pledgeCount.count ?? 0,
       todayCheckins: checkinCount.count ?? 0,
       verifiedMosques: mosqueCount.count ?? 0,
+      pendingMosques: pendingCount.count ?? 0,
     },
   };
 }
@@ -156,4 +249,63 @@ export async function setPledgeModeration(
     .eq("id", id)
     .neq("participant_group", "child_with_guardian");
   return !error;
+}
+
+export async function updateMosqueDetails(
+  id: string,
+  nameBn: string,
+  areaLabelBn: string,
+  jamaatTime: string
+): Promise<boolean> {
+  const client = createAdminClient();
+  const base = { name_bn: nameBn, area_label_bn: areaLabelBn || null };
+  const { error } = await client
+    .from("mosques")
+    .update({ ...base, fajr_jamaat_time: jamaatTime || null })
+    .eq("id", id);
+  if (!error) return true;
+  // Column may not exist until migration applied; save the rest honestly.
+  const retry = await client.from("mosques").update(base).eq("id", id);
+  return !retry.error;
+}
+
+export async function setMosqueActive(id: string, active: boolean): Promise<boolean> {
+  const client = createAdminClient();
+  const { error } = await client.from("mosques").update({ is_active: active }).eq("id", id);
+  return !error;
+}
+
+export interface NewMosqueInput {
+  nameBn: string;
+  nameEn: string;
+  districtCode: string;
+  upazilaCode: string;
+  areaLabelBn: string;
+  verified: boolean;
+}
+
+export async function createMosqueManually(input: NewMosqueInput): Promise<string | null> {
+  const client = createAdminClient();
+  const slug = slugifyMosque(input.nameEn || input.districtCode, input.districtCode);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = attempt === 0 ? slug : `${slug}-${attempt + 1}`;
+    const { data, error } = await client
+      .from("mosques")
+      .insert({
+        slug: candidate,
+        name_bn: input.nameBn,
+        name_en: input.nameEn || null,
+        district_code: input.districtCode,
+        upazila_code: input.upazilaCode,
+        area_label_bn: input.areaLabelBn || null,
+        verification_status: input.verified ? "verified" : "pending",
+        verified_at: input.verified ? new Date().toISOString() : null,
+        is_active: input.verified,
+      })
+      .select("id")
+      .single();
+    if (!error && data) return (data as { id: string }).id;
+    if (error && !/duplicate|unique/i.test(error.message)) return null;
+  }
+  return null;
 }
