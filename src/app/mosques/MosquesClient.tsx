@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
@@ -38,6 +38,24 @@ export function MosquesClient({
   const [error, setError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [search, setSearch] = useState("");
+  const [filterDistrict, setFilterDistrict] = useState("all");
+
+  const visibleMosques = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return mosques.filter((mosque) => {
+      if (filterDistrict !== "all" && mosque.districtCode !== filterDistrict) return false;
+      if (!query) return true;
+      const haystack = [
+        mosque.nameBn,
+        mosque.areaLabelBn ?? "",
+        districtNameBn(mosque.districtCode),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [mosques, search, filterDistrict]);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +141,41 @@ export function MosquesClient({
         <h2 id="mosque-list-heading" className="text-lg font-bold text-slate-950 sm:text-xl">
           ক্যাম্পেইন চলমান মসজিদ
         </h2>
+        {mosques.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mosque-search" className={labelClass}>
+                নাম বা এলাকা দিয়ে খুঁজুন
+              </label>
+              <input
+                id="mosque-search"
+                className={inputClass}
+                value={search}
+                maxLength={80}
+                placeholder="যেমন: তাজমহল রোড"
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="mosque-filter-district" className={labelClass}>
+                জেলা অনুযায়ী
+              </label>
+              <select
+                id="mosque-filter-district"
+                className={inputClass}
+                value={filterDistrict}
+                onChange={(event) => setFilterDistrict(event.target.value)}
+              >
+                <option value="all">সব জেলা</option>
+                {DISTRICTS.map((district) => (
+                  <option key={district.code} value={district.code}>
+                    {district.nameBn}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        ) : null}
         {loading ? (
           <StatusState
             variant="loading"
@@ -135,14 +188,25 @@ export function MosquesClient({
             title="এখনো কোনো যাচাইকৃত মসজিদ তালিকাভুক্ত হয়নি"
             description="যাচাই সম্পন্ন হলেই মসজিদ এখানে দেখা যাবে। কোনো বানানো তথ্য দেখানো হয় না।"
           />
+        ) : visibleMosques.length === 0 ? (
+          <StatusState
+            variant="empty"
+            title="খোঁজ অনুযায়ী কোনো মসজিদ পাওয়া যায়নি"
+            description="নাম, এলাকা বা জেলা বদলে আবার চেষ্টা করুন।"
+          />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {mosques.map((mosque) => (
+            {visibleMosques.map((mosque) => (
               <li
                 key={mosque.id}
                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
               >
-                <p className="font-bold text-slate-950">{mosque.nameBn}</p>
+                <p className="flex flex-wrap items-center gap-2 font-bold text-slate-950">
+                  {mosque.nameBn}
+                  <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                    যাচাইকৃত
+                  </span>
+                </p>
                 <p className="mt-1 text-sm leading-[1.7] text-slate-600">
                   {[mosque.areaLabelBn, districtNameBn(mosque.districtCode)]
                     .filter(Boolean)
