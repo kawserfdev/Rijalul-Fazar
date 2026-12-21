@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { toBanglaDigits } from "@/lib/date";
+import { PendingButton } from "@/components/ui/PendingButton";
 import { getMosqueAdminAuthState } from "@/lib/mosque-admin/auth.server";
 import { fetchOwnMosques } from "@/lib/mosque-admin/data.server";
 import { updateMosqueInfoAction } from "./actions";
@@ -106,9 +107,9 @@ export default async function MosqueAdminPage() {
                   className="mt-1 min-h-11 w-full rounded-xl border px-3"
                 />
               </label>
-              <button className="min-h-11 rounded-xl border px-4 sm:col-span-2">
+              <PendingButton className="min-h-11 rounded-xl border px-4 sm:col-span-2">
                 তথ্য হালনাগাদ করুন
-              </button>
+              </PendingButton>
             </form>
           </section>
         ))

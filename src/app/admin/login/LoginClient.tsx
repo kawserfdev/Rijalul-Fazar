@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { Spinner } from "@/components/ui/PendingButton";
 
 export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"magic" | "google" | null>(null);
 
   async function sendMagicLink() {
-    setBusy(true);
+    setBusy("magic");
     setMessage(null);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -25,12 +26,12 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
     } catch {
       setMessage("কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   async function googleLogin() {
-    setBusy(true);
+    setBusy("google");
     try {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signInWithOAuth({
@@ -39,7 +40,7 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
       });
     } catch {
       setMessage("Google login চালু করা যায়নি।");
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -57,19 +58,35 @@ export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
       </label>
       <button
         type="button"
-        disabled={busy || !email.includes("@")}
+        disabled={busy !== null || !email.includes("@")}
+        aria-busy={busy === "magic"}
         onClick={sendMagicLink}
-        className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 text-white disabled:opacity-50"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-white disabled:cursor-wait disabled:opacity-60"
       >
-        Email-এ login লিংক পাঠাও
+        {busy === "magic" ? (
+          <>
+            <Spinner />
+            <span>লিংক পাঠানো হচ্ছে…</span>
+          </>
+        ) : (
+          "Email-এ login লিংক পাঠাও"
+        )}
       </button>
       <button
         type="button"
-        disabled={busy}
+        disabled={busy !== null}
+        aria-busy={busy === "google"}
         onClick={googleLogin}
-        className="min-h-11 w-full rounded-xl border px-4 disabled:opacity-50"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 disabled:cursor-wait disabled:opacity-60"
       >
-        Google দিয়ে login
+        {busy === "google" ? (
+          <>
+            <Spinner />
+            <span>Google-এ নেওয়া হচ্ছে…</span>
+          </>
+        ) : (
+          "Google দিয়ে login"
+        )}
       </button>
       {message ? (
         <p role="status" className="text-slate-700">

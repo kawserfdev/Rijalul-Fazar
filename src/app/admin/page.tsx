@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getAdminAuthState } from "@/lib/admin/auth.server";
 import { fetchAdminDashboard } from "@/lib/admin/data.server";
 import { toBanglaDigits } from "@/lib/date";
+import { PendingButton } from "@/components/ui/PendingButton";
 import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
 import {
   approveMosqueAction,
@@ -84,15 +85,15 @@ export default async function AdminPage() {
                 <div className="mt-3 flex gap-2">
                   <form action={approveMosqueAction}>
                     <input type="hidden" name="id" value={mosque.id} />
-                    <button className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+                    <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
                       অনুমোদন
-                    </button>
+                    </PendingButton>
                   </form>
                   <form action={rejectMosqueAction}>
                     <input type="hidden" name="id" value={mosque.id} />
-                    <button className="min-h-11 rounded-xl bg-rose-700 px-4 text-white">
+                    <PendingButton className="min-h-11 rounded-xl bg-rose-700 px-4 text-white">
                       বাতিল
-                    </button>
+                    </PendingButton>
                   </form>
                 </div>
               </li>
@@ -130,9 +131,9 @@ export default async function AdminPage() {
                         <form action={removeMosqueAdminAction}>
                           <input type="hidden" name="mosque_id" value={mosque.id} />
                           <input type="hidden" name="email" value={admin.email} />
-                          <button className="min-h-11 rounded-xl border px-3 text-sm">
+                          <PendingButton className="min-h-11 rounded-xl border px-3 text-sm">
                             বাতিল করুন
-                          </button>
+                          </PendingButton>
                         </form>
                       </li>
                     ))}
@@ -147,9 +148,9 @@ export default async function AdminPage() {
                     placeholder="সংগঠকের email"
                     className="min-h-11 flex-1 rounded-xl border px-3"
                   />
-                  <button className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+                  <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
                     আমন্ত্রণ জানান
-                  </button>
+                  </PendingButton>
                 </form>
               </li>
             ))}
@@ -180,9 +181,9 @@ export default async function AdminPage() {
                 <form action={togglePledgeModerationAction}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="current" value={row.moderation_status} />
-                  <button className="min-h-11 rounded-xl border px-4">
+                  <PendingButton className="min-h-11 rounded-xl border px-4">
                     {row.moderation_status === "visible" ? "লুকাও" : "দেখাও"}
-                  </button>
+                  </PendingButton>
                 </form>
               </li>
             ))}
