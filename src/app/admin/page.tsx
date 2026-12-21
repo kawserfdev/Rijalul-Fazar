@@ -3,7 +3,14 @@ import { redirect } from "next/navigation";
 import { getAdminAuthState } from "@/lib/admin/auth.server";
 import { fetchAdminDashboard } from "@/lib/admin/data.server";
 import { toBanglaDigits } from "@/lib/date";
-import { approveMosqueAction, rejectMosqueAction, togglePledgeModerationAction } from "./actions";
+import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
+import {
+  approveMosqueAction,
+  inviteMosqueAdminAction,
+  rejectMosqueAction,
+  removeMosqueAdminAction,
+  togglePledgeModerationAction,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: "Super Admin | রিজালুল ফজর",
@@ -28,7 +35,10 @@ export default async function AdminPage() {
     );
   }
 
-  const data = await fetchAdminDashboard();
+  const [data, verifiedMosques] = await Promise.all([
+    fetchAdminDashboard(),
+    fetchVerifiedMosquesWithAdmins(),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -85,6 +95,62 @@ export default async function AdminPage() {
                     </button>
                   </form>
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="মসজিদ সংগঠক আমন্ত্রণ">
+        <h2 className="text-xl font-bold">Mosque Admin আমন্ত্রণ</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          যাচাইকৃত মসজিদের সংগঠককে email দিয়ে আমন্ত্রণ জানান। তিনি ওই email দিয়ে /mosque-admin-এ login
+          করবেন।
+        </p>
+        {verifiedMosques.length === 0 ? (
+          <p className="mt-2 text-slate-600">কোনো যাচাইকৃত মসজিদ নেই।</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {verifiedMosques.map((mosque) => (
+              <li key={mosque.id} className="rounded-2xl border bg-white p-4">
+                <p className="font-semibold">{mosque.name_bn}</p>
+                <p className="text-sm text-slate-600">
+                  {mosque.area_label_bn ?? ""} · {mosque.district_code}/{mosque.upazila_code}
+                </p>
+                {mosque.admins.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-600">কোনো সংগঠক আমন্ত্রিত নেই।</p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {mosque.admins.map((admin) => (
+                      <li
+                        key={admin.email}
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span className="text-sm">{admin.email}</span>
+                        <form action={removeMosqueAdminAction}>
+                          <input type="hidden" name="mosque_id" value={mosque.id} />
+                          <input type="hidden" name="email" value={admin.email} />
+                          <button className="min-h-11 rounded-xl border px-3 text-sm">
+                            বাতিল করুন
+                          </button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form action={inviteMosqueAdminAction} className="mt-3 flex flex-wrap gap-2">
+                  <input type="hidden" name="mosque_id" value={mosque.id} />
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    placeholder="সংগঠকের email"
+                    className="min-h-11 flex-1 rounded-xl border px-3"
+                  />
+                  <button className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+                    আমন্ত্রণ জানান
+                  </button>
+                </form>
               </li>
             ))}
           </ul>
