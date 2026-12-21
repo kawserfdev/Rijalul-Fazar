@@ -44,12 +44,12 @@ export default function HomePage() {
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
-          <a
-            href="#safety-guidance"
+          <Link
+            href="/safety"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
           >
             নিরাপত্তা নির্দেশনা পড়ুন
-          </a>
+          </Link>
           <Link
             href="/fajrkit"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 no-underline transition-colors hover:bg-slate-50"

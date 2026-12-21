@@ -47,10 +47,22 @@ export function AppHeader() {
             অঙ্গীকার
           </Link>
           <Link
+            href="/wall"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            দেয়াল
+          </Link>
+          <Link
             href="/checkin"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >
             চেক-ইন
+          </Link>
+          <Link
+            href="/safety"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            নিরাপত্তা
           </Link>
           <Link
             href="/mosques"

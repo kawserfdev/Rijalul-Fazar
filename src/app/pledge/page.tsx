@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PledgeClient } from "./PledgeClient";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
@@ -10,5 +11,16 @@ export const metadata: Metadata = {
 };
 
 export default function PledgePage() {
-  return <PledgeClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <PledgeClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />
+      <p className="text-sm leading-[1.7] text-slate-700">
+        শিশুর অঙ্গীকারের আগে{" "}
+        <Link href="/safety" className="font-semibold text-emerald-800 hover:text-emerald-900">
+          অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা
+        </Link>{" "}
+        পড়ে নিন — শিশুরা সবসময় অভিভাবকের সাথে মসজিদে যাবে।
+      </p>
+    </div>
+  );
 }
