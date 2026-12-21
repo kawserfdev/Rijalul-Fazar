@@ -59,6 +59,12 @@ export function AppHeader() {
             চেক-ইন
           </PendingLink>
           <PendingLink
+            href="/my"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+          >
+            আমার
+          </PendingLink>
+          <PendingLink
             href="/safety"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
           >

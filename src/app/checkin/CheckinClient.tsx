@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
-import { ActionButton } from "@/components/ui/PendingButton";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
 import { getOrCreateClientToken } from "@/lib/client-token";
+import { recordDeviceCheckin } from "@/lib/device-dashboard";
 import { toBanglaDigits } from "@/lib/date";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
 
@@ -111,6 +112,8 @@ export function CheckinClient({
         setError(body.messageBn ?? "চেক-ইন করা যায়নি। আবার চেষ্টা করুন।");
         return;
       }
+      // Device-local record for the /my dashboard (date only).
+      recordDeviceCheckin();
       setMessage(
         body.alreadyCheckedIn
           ? "আজকের চেক-ইন ইতিমধ্যেই করা আছে। আলহামদুলিল্লাহ!"
@@ -187,7 +190,15 @@ export function CheckinClient({
         </div>
 
         {message ? (
-          <StatusState variant="success" title="চেক-ইন সম্পন্ন" description={message} />
+          <>
+            <StatusState variant="success" title="চেক-ইন সম্পন্ন" description={message} />
+            <PendingLink
+              href="/my"
+              className="min-h-11 w-full rounded-xl border border-emerald-200 bg-white px-5 py-2.5 font-semibold text-emerald-900 no-underline hover:bg-emerald-50"
+            >
+              আমার অগ্রগতি দেখুন
+            </PendingLink>
+          </>
         ) : null}
         {error ? <StatusState variant="error" title="সমস্যা হয়েছে" description={error} /> : null}
 
