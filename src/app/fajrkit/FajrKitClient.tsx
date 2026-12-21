@@ -80,10 +80,10 @@ const inputClass =
   "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
 const labelClass = "block text-sm font-semibold text-slate-950";
 
-export function FajrKitClient() {
+export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [form, setForm] = useState<Form>({
-    mosqueName: "",
+    mosqueName: initialMosqueName,
     district: "dhaka",
     upazila: "",
     startDate: "",

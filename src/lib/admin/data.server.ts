@@ -9,7 +9,7 @@ import { shapeWallModeration, type WallModerationRow } from "./shaping";
  * Super Admin allowlist first (getAdminAuthState). Service-role key never
  * reaches the browser.
  */
-function createAdminClient() {
+export function createAdminClient() {
   const { supabaseUrl } = getRequiredPublicSupabaseEnv();
   return createClient(supabaseUrl, getSupabaseServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },

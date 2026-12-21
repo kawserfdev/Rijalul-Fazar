@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export function LoginClient() {
+export function LoginClient({ nextPath = "/admin" }: { nextPath?: string }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -15,7 +15,7 @@ export function LoginClient() {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/admin` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${nextPath}` },
       });
       setMessage(
         error
@@ -35,7 +35,7 @@ export function LoginClient() {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback?next=/admin` },
+        options: { redirectTo: `${window.location.origin}/auth/callback?next=${nextPath}` },
       });
     } catch {
       setMessage("Google login চালু করা যায়নি।");
