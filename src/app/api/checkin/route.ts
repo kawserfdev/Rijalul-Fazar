@@ -14,6 +14,7 @@ import {
 import { computeDailyDedupeHash, getDhakaDateString } from "@/lib/security/dedupe";
 import { mapRpcErrorToSafeError } from "@/lib/security/errors";
 import { verifyTurnstileToken } from "@/lib/security/turnstile.server";
+import { recordQrCheckin } from "@/lib/phase3.server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { callSubmitSelfReportedCheckin } from "@/lib/supabase/rpc-writer";
 import {
@@ -140,6 +141,10 @@ export async function POST(request: Request) {
         });
       }
       return jsonError(safe.httpStatus, safe.messageBn);
+    }
+    // Aggregate-only QR counter; still self-reported, never verified.
+    if (input.source === "qr" && input.mosqueId) {
+      await recordQrCheckin(input.mosqueId);
     }
     return jsonOk({
       mode,

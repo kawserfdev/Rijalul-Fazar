@@ -145,6 +145,9 @@ export const selfReportedCheckinInputSchema = z
     pledgeId: optionalUuidSchema.default(null),
     clientToken: clientTokenSchema,
     turnstileToken: turnstileTokenSchema,
+    // Arrival channel only. "qr" never means verified attendance; the
+    // check-in stays self-reported either way.
+    source: z.enum(["web", "qr"]).optional().default("web"),
   })
   .strict();
 
