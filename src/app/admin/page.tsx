@@ -5,6 +5,9 @@ import { fetchAdminDashboard } from "@/lib/admin/data.server";
 import { toBanglaDigits } from "@/lib/date";
 import { PendingButton, PendingLink } from "@/components/ui/PendingButton";
 import { fetchLatestCampaign, fetchSponsors } from "@/lib/admin/phase2.server";
+import { fetchPhase3Aggregates } from "@/lib/phase3.server";
+import { QR_NOT_VERIFIED_BN } from "@/lib/phase3";
+import { MosqueQrCard } from "@/components/ui/MosqueQrCard";
 import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
 import {
   approveMosqueAction,
@@ -45,12 +48,14 @@ export default async function AdminPage() {
     );
   }
 
-  const [data, verifiedMosques, campaign, sponsors] = await Promise.all([
+  const [data, verifiedMosques, campaign, sponsors, phase3] = await Promise.all([
     fetchAdminDashboard(),
     fetchVerifiedMosquesWithAdmins(),
     fetchLatestCampaign(),
     fetchSponsors(false),
+    fetchPhase3Aggregates(),
   ]);
+  const qrNameById = new Map(data.allMosques.map((m) => [m.id, m.name_bn]));
 
   return (
     <div className="space-y-8">
@@ -76,6 +81,46 @@ export default async function AdminPage() {
         শিশু অঙ্গীকার (শুধু সমষ্টিগত সংখ্যা): {toBanglaDigits(data.childPledgeCount)} — ব্যক্তিগত শিশু তথ্য
         এখানে দেখানো হয় না।
       </p>
+
+      <section aria-label="জাগরণ শৃঙ্খল ও QR হিসাব" className="rounded-2xl border bg-white p-4">
+        <h2 className="text-xl font-bold">জাগরণ শৃঙ্খল ও মসজিদ QR</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {QR_NOT_VERIFIED_BN} আমন্ত্রণে কোনো নাম/নম্বর সংগ্রহ হয় না; শুধু সমষ্টিগত সংখ্যা।
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {[
+            ["তৈরি আমন্ত্রণ (মোট)", phase3.wakeUpInvitesGenerated],
+            ["QR চেক-ইন আজ (self-reported)", phase3.qrToday],
+            ["QR চেক-ইন মোট (self-reported)", phase3.qrTotal],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border bg-slate-50 p-3">
+              <p className="text-sm text-slate-600">{label}</p>
+              <p className="text-2xl font-bold">
+                {value === null ? "—" : toBanglaDigits(Number(value))}
+              </p>
+            </div>
+          ))}
+        </div>
+        {phase3.qrByMosque.length > 0 ? (
+          <ul className="mt-3 space-y-1 text-sm text-slate-700">
+            {phase3.qrByMosque.map((row) => (
+              <li key={row.mosqueId}>
+                {qrNameById.get(row.mosqueId) ?? "মসজিদ"}: আজ {toBanglaDigits(row.today)} · মোট{" "}
+                {toBanglaDigits(row.total)} (self-reported)
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-slate-600">এখনো QR চেক-ইন recorded হয়নি।</p>
+        )}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {data.allMosques
+            .filter((m) => m.verification_status === "verified" && m.is_active)
+            .map((m) => (
+              <MosqueQrCard key={m.id} mosqueNameBn={m.name_bn} slug={m.slug} />
+            ))}
+        </div>
+      </section>
 
       <section aria-label="অপেক্ষমাণ মসজিদ">
         <h2 className="text-xl font-bold">

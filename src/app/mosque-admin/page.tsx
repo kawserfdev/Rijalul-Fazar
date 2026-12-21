@@ -5,6 +5,8 @@ import { toBanglaDigits } from "@/lib/date";
 import { PendingButton } from "@/components/ui/PendingButton";
 import { getMosqueAdminAuthState } from "@/lib/mosque-admin/auth.server";
 import { fetchOwnMosques } from "@/lib/mosque-admin/data.server";
+import { fetchPhase3Aggregates } from "@/lib/phase3.server";
+import { MosqueQrCard } from "@/components/ui/MosqueQrCard";
 import { updateMosqueInfoAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -31,7 +33,11 @@ export default async function MosqueAdminPage() {
     );
   }
 
-  const mosques = await fetchOwnMosques(auth.mosqueIds);
+  const [mosques, phase3] = await Promise.all([
+    fetchOwnMosques(auth.mosqueIds),
+    fetchPhase3Aggregates(),
+  ]);
+  const qrByMosqueId = new Map(phase3.qrByMosque.map((row) => [row.mosqueId, row]));
 
   return (
     <div className="space-y-8">
@@ -85,6 +91,27 @@ export default async function MosqueAdminPage() {
                 FajrKit পোস্টার ও হাজিরা খাতা
               </PendingLink>
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border bg-slate-50 p-3">
+                <p className="text-sm text-slate-600">QR চেক-ইন আজ (self-reported, যাচাইকৃত নয়)</p>
+                <p className="text-2xl font-bold">
+                  {phase3.qrTotal === null
+                    ? "—"
+                    : toBanglaDigits(qrByMosqueId.get(mosque.id)?.today ?? 0)}
+                </p>
+              </div>
+              <div className="rounded-xl border bg-slate-50 p-3">
+                <p className="text-sm text-slate-600">QR চেক-ইন মোট (self-reported, যাচাইকৃত নয়)</p>
+                <p className="text-2xl font-bold">
+                  {phase3.qrTotal === null
+                    ? "—"
+                    : toBanglaDigits(qrByMosqueId.get(mosque.id)?.total ?? 0)}
+                </p>
+              </div>
+            </div>
+
+            <MosqueQrCard mosqueNameBn={mosque.name_bn} slug={mosque.slug} />
 
             <form action={updateMosqueInfoAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={mosque.id} />

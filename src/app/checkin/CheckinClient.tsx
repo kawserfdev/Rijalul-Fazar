@@ -9,6 +9,8 @@ import { getOrCreateClientToken } from "@/lib/client-token";
 import { recordDeviceCheckin } from "@/lib/device-dashboard";
 import { toBanglaDigits } from "@/lib/date";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
+import { QR_NOT_VERIFIED_BN } from "@/lib/phase3";
+import type { QrMosque } from "@/lib/phase3.server";
 
 type DistrictTotal = {
   districtCode: string;
@@ -23,12 +25,14 @@ const labelClass = "block text-sm font-semibold text-slate-950";
 export function CheckinClient({
   initialMode,
   turnstileSiteKey = null,
+  qrMosque = null,
 }: {
   initialMode: "demo" | "supabase";
   turnstileSiteKey?: string | null;
+  qrMosque?: QrMosque | null;
 }) {
-  const [districtCode, setDistrictCode] = useState("dhaka");
-  const [upazilaCode, setUpazilaCode] = useState("");
+  const [districtCode, setDistrictCode] = useState(qrMosque?.districtCode ?? "dhaka");
+  const [upazilaCode, setUpazilaCode] = useState(qrMosque?.upazilaCode ?? "");
   const [totals, setTotals] = useState<DistrictTotal[]>([]);
   const [mode, setMode] = useState<"demo" | "supabase" | null>(initialMode);
   const [loading, setLoading] = useState(true);
@@ -97,8 +101,9 @@ export function CheckinClient({
         body: JSON.stringify({
           districtCode,
           upazilaCode: upazilaCode.trim().toLowerCase(),
-          mosqueId: null,
+          mosqueId: qrMosque?.id ?? null,
           pledgeId: null,
+          source: qrMosque ? "qr" : "web",
           clientToken: getOrCreateClientToken(),
           turnstileToken,
         }),
@@ -146,6 +151,14 @@ export function CheckinClient({
       </div>
 
       {mode === "demo" ? <DemoModeNote /> : null}
+
+      {qrMosque ? (
+        <StatusState
+          variant="success"
+          title={`${qrMosque.nameBn} — QR থেকে এসেছেন`}
+          description={`জেলা ও উপজেলা আগে থেকে বসানো আছে। ${QR_NOT_VERIFIED_BN}`}
+        />
+      ) : null}
 
       <form
         className="space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6"
