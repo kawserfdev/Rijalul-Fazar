@@ -2,6 +2,7 @@ import { PendingLink } from "@/components/ui/PendingButton";
 import { SafeNoticeBanner } from "@/components/ui/SafeNoticeBanner";
 import { StatusState } from "@/components/ui/StatusState";
 import { getFeatureMode } from "@/lib/feature-mode.server";
+import { fetchActiveCampaign } from "@/lib/admin/phase2.server";
 
 const MODULES = [
   {
@@ -26,8 +27,9 @@ const MODULES = [
   },
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
   const mode = getFeatureMode();
+  const campaign = await fetchActiveCampaign();
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-8">
@@ -58,6 +60,30 @@ export default function HomePage() {
           </PendingLink>
         </div>
       </section>
+
+      {campaign ? (
+        <section
+          aria-label="চলমান ক্যাম্পেইন"
+          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6"
+        >
+          <p className="text-xs font-semibold text-emerald-900">চলমান ক্যাম্পেইন</p>
+          <h2 className="mt-1 text-xl font-bold text-slate-950">{campaign.title}</h2>
+          {campaign.announcement ? (
+            <p className="mt-2 leading-[1.7] text-slate-700">{campaign.announcement}</p>
+          ) : null}
+          {campaign.start_date || campaign.end_date ? (
+            <p className="mt-2 text-sm text-slate-600">
+              {campaign.start_date ?? ""} {campaign.end_date ? `— ${campaign.end_date}` : ""}
+            </p>
+          ) : null}
+          <PendingLink
+            href="/pledge"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-emerald-900"
+          >
+            অঙ্গীকার করুন
+          </PendingLink>
+        </section>
+      ) : null}
 
       <SafeNoticeBanner />
 

@@ -16,6 +16,13 @@ import { isValidJamaatTime } from "@/lib/admin/shaping";
 import { nextModerationStatus } from "@/lib/admin/shaping";
 import { addMosqueAdmin, removeMosqueAdmin } from "@/lib/mosque-admin/data.server";
 import type { ModerationStatus } from "@/types/database";
+import { validateCampaignInput, validateSponsorInput } from "@/lib/admin/phase2";
+import {
+  createSponsor,
+  deleteSponsor,
+  saveCampaign,
+  updateSponsor,
+} from "@/lib/admin/phase2.server";
 
 async function requireAdmin(): Promise<string> {
   const auth = await getAdminAuthState();
@@ -124,4 +131,69 @@ export async function createMosqueAction(formData: FormData) {
   }
   revalidatePath("/admin");
   revalidatePath("/mosques");
+}
+
+export async function saveCampaignAction(formData: FormData) {
+  const email = await requireAdmin();
+  const input = validateCampaignInput({
+    title: String(formData.get("title") ?? ""),
+    announcement: String(formData.get("announcement") ?? ""),
+    startDate: String(formData.get("start_date") ?? ""),
+    endDate: String(formData.get("end_date") ?? ""),
+    isActive: String(formData.get("is_active") ?? "") === "on",
+  });
+  if (input) {
+    const id = await saveCampaign(input);
+    if (id)
+      await writeAuditLog(
+        email,
+        input.isActive ? "campaign.activate" : "campaign.save",
+        "campaign",
+        id
+      );
+  }
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
+export async function createSponsorAction(formData: FormData) {
+  const email = await requireAdmin();
+  const input = validateSponsorInput({
+    name: String(formData.get("name") ?? ""),
+    note: String(formData.get("note") ?? ""),
+    amount: String(formData.get("amount_bdt") ?? ""),
+    isActive: String(formData.get("is_active") ?? "") === "on",
+  });
+  if (input) {
+    const id = await createSponsor(input);
+    if (id) await writeAuditLog(email, "sponsor.create", "sponsor", id);
+  }
+  revalidatePath("/admin");
+  revalidatePath("/sponsors");
+}
+
+export async function updateSponsorAction(formData: FormData) {
+  const email = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const input = validateSponsorInput({
+    name: String(formData.get("name") ?? ""),
+    note: String(formData.get("note") ?? ""),
+    amount: String(formData.get("amount_bdt") ?? ""),
+    isActive: String(formData.get("is_active") ?? "") === "on",
+  });
+  if (id && input && (await updateSponsor(id, input))) {
+    await writeAuditLog(email, "sponsor.update", "sponsor", id);
+  }
+  revalidatePath("/admin");
+  revalidatePath("/sponsors");
+}
+
+export async function deleteSponsorAction(formData: FormData) {
+  const email = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (id && (await deleteSponsor(id))) {
+    await writeAuditLog(email, "sponsor.delete", "sponsor", id);
+  }
+  revalidatePath("/admin");
+  revalidatePath("/sponsors");
 }
