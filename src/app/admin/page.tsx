@@ -7,11 +7,15 @@ import { PendingButton } from "@/components/ui/PendingButton";
 import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
 import {
   approveMosqueAction,
+  createMosqueAction,
   inviteMosqueAdminAction,
   rejectMosqueAction,
   removeMosqueAdminAction,
+  toggleMosqueActiveAction,
   togglePledgeModerationAction,
+  updateMosqueAction,
 } from "./actions";
+import { DISTRICTS } from "@/lib/districts";
 
 export const metadata: Metadata = {
   title: "Super Admin | রিজালুল ফজর",
@@ -48,11 +52,12 @@ export default async function AdminPage() {
         <p className="mt-1 text-slate-600">{auth.email}</p>
       </header>
 
-      <section aria-label="সামগ্রিক হিসাব" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="সামগ্রিক হিসাব" className="grid gap-3 sm:grid-cols-4">
         {[
           ["মোট অঙ্গীকার", data.stats.totalPledges],
           ["আজকের চেক-ইন (self-reported)", data.stats.todayCheckins],
           ["যাচাইকৃত মসজিদ", data.stats.verifiedMosques],
+          ["অপেক্ষমাণ মসজিদ", data.stats.pendingMosques],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border bg-white p-4">
             <p className="text-sm text-slate-600">{label}</p>
@@ -152,6 +157,165 @@ export default async function AdminPage() {
                     আমন্ত্রণ জানান
                   </PendingButton>
                 </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="সব মসজিদ">
+        <h2 className="text-xl font-bold">সব মসজিদ ({toBanglaDigits(data.allMosques.length)})</h2>
+        <ul className="mt-3 space-y-3">
+          {data.allMosques.map((mosque) => (
+            <li key={mosque.id} className="rounded-2xl border bg-white p-4">
+              <p className="font-semibold">{mosque.name_bn}</p>
+              <p className="text-sm text-slate-600">
+                {mosque.district_code}/{mosque.upazila_code} · {mosque.verification_status} ·{" "}
+                {mosque.is_active ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                {mosque.fajr_jamaat_time
+                  ? ` · ফজর জামাত ${mosque.fajr_jamaat_time.slice(0, 5)}`
+                  : ""}
+              </p>
+              <form action={updateMosqueAction} className="mt-3 flex flex-wrap gap-2">
+                <input type="hidden" name="id" value={mosque.id} />
+                <input
+                  name="name_bn"
+                  defaultValue={mosque.name_bn}
+                  required
+                  className="min-h-11 flex-1 rounded-xl border px-3"
+                  aria-label="মসজিদের নাম"
+                />
+                <input
+                  name="area_label_bn"
+                  defaultValue={mosque.area_label_bn ?? ""}
+                  placeholder="এলাকা"
+                  className="min-h-11 flex-1 rounded-xl border px-3"
+                  aria-label="এলাকা"
+                />
+                <input
+                  type="time"
+                  name="fajr_jamaat_time"
+                  defaultValue={mosque.fajr_jamaat_time?.slice(0, 5) ?? ""}
+                  className="min-h-11 rounded-xl border px-3"
+                  aria-label="ফজর জামাতের সময়"
+                />
+                <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+                  সংরক্ষণ
+                </PendingButton>
+              </form>
+              <form action={toggleMosqueActiveAction} className="mt-2">
+                <input type="hidden" name="id" value={mosque.id} />
+                <input type="hidden" name="active" value={mosque.is_active ? "false" : "true"} />
+                <PendingButton className="min-h-11 rounded-xl border px-4">
+                  {mosque.is_active ? "নিষ্ক্রিয় করুন" : "সক্রিয় করুন"}
+                </PendingButton>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-label="মসজিদ যোগ করুন" className="rounded-2xl border bg-white p-4">
+        <h2 className="text-xl font-bold">নিজে মসজিদ যোগ করুন</h2>
+        <form action={createMosqueAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+          <input
+            name="name_bn"
+            required
+            placeholder="মসজিদের নাম (বাংলা)"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <input
+            name="name_en"
+            placeholder="Name in English (slug-এর জন্য)"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <select
+            name="district_code"
+            required
+            className="min-h-11 rounded-xl border px-3"
+            aria-label="জেলা"
+          >
+            {DISTRICTS.map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.nameBn}
+              </option>
+            ))}
+          </select>
+          <input
+            name="upazila_code"
+            required
+            placeholder="upazila-code (ইংরেজি)"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <input
+            name="area_label_bn"
+            placeholder="এলাকা / ঠিকানা"
+            className="min-h-11 rounded-xl border px-3"
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" name="verified" defaultChecked /> যাচাইকৃত ও সক্রিয় হিসেবে যোগ করুন
+          </label>
+          <PendingButton className="min-h-11 rounded-xl bg-emerald-700 px-4 text-white">
+            মসজিদ যোগ করুন
+          </PendingButton>
+        </form>
+      </section>
+
+      <section aria-label="জেলাভিত্তিক হিসাব">
+        <h2 className="text-xl font-bold">জেলাভিত্তিক হিসাব</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          অঙ্গীকারে শিশু অন্তর্ভুক্ত নয়; চেক-ইন self-reported। ৫-এর কম সংখ্যা গোপনীয়তার জন্য দেখানো হয় না।
+        </p>
+        {data.districtStats.length === 0 ? (
+          <p className="mt-2 text-slate-600">কোনো তথ্য নেই।</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto rounded-2xl border bg-white">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b">
+                  <th className="p-3">জেলা</th>
+                  <th className="p-3">অঙ্গীকার</th>
+                  <th className="p-3">আজকের চেক-ইন</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.districtStats.map((row) => (
+                  <tr key={row.district_code} className="border-b last:border-0">
+                    <td className="p-3">{row.district_code}</td>
+                    <td className="p-3">
+                      {row.pledges === null ? "—" : toBanglaDigits(row.pledges)}
+                    </td>
+                    <td className="p-3">
+                      {row.todayCheckins === null ? "—" : toBanglaDigits(row.todayCheckins)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section aria-label="Audit log">
+        <h2 className="text-xl font-bold">Audit log</h2>
+        {data.auditLog.length === 0 ? (
+          <p className="mt-2 text-slate-600">
+            কোনো audit entry নেই (migration চালানো না হলে এখানে কিছু দেখাবে না)।
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {data.auditLog.map((entry, i) => (
+              <li
+                key={`${entry.created_at}-${i}`}
+                className="rounded-xl border bg-white p-3 text-sm"
+              >
+                <span className="font-semibold">{entry.action}</span> · {entry.entity}/
+                {entry.entity_id}
+                <br />
+                <span className="text-slate-600">
+                  {entry.actor_email} ·{" "}
+                  {new Date(entry.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
+                </span>
               </li>
             ))}
           </ul>
