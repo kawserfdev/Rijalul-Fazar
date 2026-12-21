@@ -1,9 +1,18 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ActionButton, PendingButton, PendingLink } from "@/components/ui/PendingButton";
 import { vi } from "vitest";
 
-afterEach(cleanup);
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigation.pathname,
+}));
+
+afterEach(() => {
+  cleanup();
+  navigation.pathname = "/";
+  vi.useRealTimers();
+});
 
 describe("PendingButton", () => {
   it("shows Bangla pending text, spinner state and disables while submitting", async () => {
@@ -58,5 +67,55 @@ describe("PendingLink", () => {
     fireEvent.click(screen.getByRole("link", { name: "অঙ্গীকার" }));
     const pending = await screen.findByRole("link", { name: /অপেক্ষা করুন/ });
     expect(pending).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("only the clicked link shows pending, and it resets on route change", async () => {
+    const { rerender } = render(
+      <nav>
+        <PendingLink href="/pledge">অঙ্গীকার</PendingLink>
+        <PendingLink href="/mosques">মসজিদ</PendingLink>
+      </nav>
+    );
+    fireEvent.click(screen.getByRole("link", { name: "অঙ্গীকার" }));
+    expect(await screen.findByRole("link", { name: /অপেক্ষা করুন/ })).toHaveAttribute(
+      "aria-busy",
+      "true"
+    );
+    // The other nav link is untouched.
+    expect(screen.getByRole("link", { name: "মসজিদ" })).toHaveAttribute("aria-busy", "false");
+    // Navigation completes: pathname changes, header persists, pending clears.
+    navigation.pathname = "/pledge";
+    rerender(
+      <nav>
+        <PendingLink href="/pledge">অঙ্গীকার</PendingLink>
+        <PendingLink href="/mosques">মসজিদ</PendingLink>
+      </nav>
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "অঙ্গীকার" })).toHaveAttribute("aria-busy", "false")
+    );
+  });
+
+  it("same-page click does not stick in pending", async () => {
+    vi.useFakeTimers();
+    navigation.pathname = "/pledge";
+    render(<PendingLink href="/pledge">অঙ্গীকার</PendingLink>);
+    fireEvent.click(screen.getByRole("link", { name: "অঙ্গীকার" }));
+    expect(screen.getByRole("link", { name: /অপেক্ষা করুন/ })).toHaveAttribute("aria-busy", "true");
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.getByRole("link", { name: "অঙ্গীকার" })).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("safety timeout clears pending if navigation never happens", async () => {
+    vi.useFakeTimers();
+    render(<PendingLink href="/pledge">অঙ্গীকার</PendingLink>);
+    fireEvent.click(screen.getByRole("link", { name: "অঙ্গীকার" }));
+    expect(screen.getByRole("link", { name: /অপেক্ষা করুন/ })).toHaveAttribute("aria-busy", "true");
+    act(() => {
+      vi.advanceTimersByTime(10001);
+    });
+    expect(screen.getByRole("link", { name: "অঙ্গীকার" })).toHaveAttribute("aria-busy", "false");
   });
 });
