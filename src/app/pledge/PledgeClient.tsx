@@ -4,20 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
-import { ActionButton } from "@/components/ui/PendingButton";
-import { COLORS, downloadCanvas, drawWrappedText, font } from "@/lib/canvas";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
+import { downloadCanvas } from "@/lib/canvas";
 import { getOrCreateClientToken } from "@/lib/client-token";
-import { formatDateBn } from "@/lib/date";
-import { DISTRICTS, districtNameBn } from "@/lib/districts";
+import { saveDevicePledge } from "@/lib/device-dashboard";
+import { DISTRICTS } from "@/lib/districts";
+import { drawPledgeCard, PLEDGE_CARD_H, PLEDGE_CARD_W } from "@/lib/pledge-card";
 import {
   PARTICIPANT_GROUP_ALLOWED_PRESETS,
   SAFE_PLEDGE_LABEL_PRESETS,
   type SafePledgeLabelPresetKey,
 } from "@/lib/validation/labels";
 import type { ParticipantGroup } from "@/types/database";
-
-const CARD_W = 1080;
-const CARD_H = 1920;
 
 const GROUP_LABELS: Record<ParticipantGroup, string> = {
   child_with_guardian: "শিশু (অভিভাবকের সঙ্গে)",
@@ -38,57 +36,6 @@ type PledgeResult = {
 const inputClass =
   "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
 const labelClass = "block text-sm font-semibold text-slate-950";
-
-function drawCard(
-  canvas: HTMLCanvasElement,
-  args: { label: string; districtCode: string; serialLabel: string; startDate: string | null }
-) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return;
-  }
-  ctx.fillStyle = COLORS.deep;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-  ctx.fillStyle = COLORS.amber;
-  ctx.fillRect(0, 0, CARD_W, 18);
-  ctx.fillRect(0, CARD_H - 18, CARD_W, 18);
-
-  const cx = CARD_W / 2;
-  ctx.textAlign = "center";
-  ctx.fillStyle = COLORS.amberSoft;
-  ctx.font = font(600, 52);
-  ctx.fillText("রিজালুল ফজর", cx, 240);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = font(700, 88);
-  let y = drawWrappedText(ctx, "৪০ দিনের ফজর অঙ্গীকার", cx, 420, 920, 120);
-
-  ctx.font = font(600, 64);
-  ctx.fillStyle = COLORS.amberSoft;
-  y = drawWrappedText(ctx, args.label, cx, y + 60, 920, 88);
-
-  ctx.font = font(500, 52);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(`জেলা: ${districtNameBn(args.districtCode)}`, cx, y + 60);
-  if (args.startDate) {
-    ctx.fillText(`শুরু: ${formatDateBn(args.startDate)}`, cx, y + 150);
-  }
-
-  ctx.fillStyle = COLORS.teal;
-  ctx.beginPath();
-  ctx.roundRect(90, 1180, CARD_W - 180, 220, 32);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = font(700, 72);
-  ctx.fillText(args.serialLabel, cx, 1320);
-
-  ctx.font = font(600, 44);
-  ctx.fillText("ছোট শিশুদের অভিভাবকের সঙ্গে আনুন", cx, CARD_H - 260);
-  ctx.fillText("এশার পরপরই ঘুমানোর অভ্যাস গড়ুন", cx, CARD_H - 190);
-  ctx.fillStyle = COLORS.amberSoft;
-  ctx.font = font(500, 38);
-  ctx.fillText("বিনামূল্যে · অরাজনৈতিক · গোপনীয়তা-সচেতন", cx, CARD_H - 110);
-}
 
 export function PledgeClient({
   initialMode,
@@ -116,7 +63,7 @@ export function PledgeClient({
 
   const redraw = useCallback(() => {
     if (canvasRef.current && result?.serialLabel) {
-      drawCard(canvasRef.current, {
+      drawPledgeCard(canvasRef.current, {
         label: cardLabel,
         districtCode,
         serialLabel: result.serialLabel,
@@ -162,6 +109,16 @@ export function PledgeClient({
         return;
       }
       setResult(body);
+      // Device-local dashboard record (no login). Child serial/label/
+      // district are dropped inside saveDevicePledge.
+      saveDevicePledge({
+        participantGroup: group,
+        startDate: body.startDate,
+        serialLabel: body.serialLabel,
+        isPreviewSerial: body.isPreviewSerial,
+        label: isChild ? null : cardLabel,
+        districtCode: isChild ? null : districtCode,
+      });
     } catch {
       setError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
@@ -332,12 +289,18 @@ export function PledgeClient({
                     : "শিশুদের সিরিয়াল প্রকাশ্যে শেয়ার করা হয় না।"
                 }
               />
+              <PendingLink
+                href="/my"
+                className="min-h-11 w-full rounded-xl border border-emerald-200 bg-white px-5 py-2.5 font-semibold text-emerald-900 no-underline hover:bg-emerald-50"
+              >
+                আমার অগ্রগতি দেখুন
+              </PendingLink>
               {result.serialLabel ? (
                 <>
                   <canvas
                     ref={canvasRef}
-                    width={CARD_W}
-                    height={CARD_H}
+                    width={PLEDGE_CARD_W}
+                    height={PLEDGE_CARD_H}
                     className="w-full rounded-2xl border border-emerald-100 shadow-sm"
                     aria-label="অঙ্গীকার কার্ডের প্রিভিউ"
                   />

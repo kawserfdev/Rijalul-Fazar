@@ -1,0 +1,271 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
+import { StatusState } from "@/components/ui/StatusState";
+import { downloadCanvas } from "@/lib/canvas";
+import { formatDateBn, toBanglaDigits } from "@/lib/date";
+import {
+  clearDeviceDashboardData,
+  DEVICE_CHECKIN_KEY,
+  DEVICE_PLEDGE_KEY,
+  loadDeviceCheckin,
+  loadDevicePledge,
+  pledgeProgress,
+  todayLocalIso,
+  type DeviceCheckin,
+  type DevicePledge,
+} from "@/lib/device-dashboard";
+import { drawPledgeCard, PLEDGE_CARD_H, PLEDGE_CARD_W } from "@/lib/pledge-card";
+import type { ParticipantGroup } from "@/types/database";
+
+const GROUP_LABELS: Record<ParticipantGroup, string> = {
+  child_with_guardian: "শিশু (অভিভাবকের সঙ্গে)",
+  teen: "কিশোর",
+  youth: "তরুণ",
+  adult: "প্রাপ্তবয়স্ক",
+  guardian: "অভিভাবক",
+};
+
+const cardClass = "space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6";
+
+/**
+ * User dashboard phase 1: device-local only, no login. Reads the pledge
+ * and check-in records saved on this device at pledge/check-in time.
+ * Child pledges show a guardian view — no serial is stored or shown.
+ */
+type DeviceSnapshot = { pledge: DevicePledge | null; checkin: DeviceCheckin | null };
+
+let cachedRaw: string | null = null;
+let cachedSnapshot: DeviceSnapshot | null = null;
+
+function subscribeToDeviceData(): () => void {
+  return () => undefined;
+}
+
+function readDeviceSnapshot(): DeviceSnapshot {
+  let raw = "";
+  try {
+    raw = `${window.localStorage.getItem(DEVICE_PLEDGE_KEY) ?? ""}|${
+      window.localStorage.getItem(DEVICE_CHECKIN_KEY) ?? ""
+    }`;
+  } catch {
+    raw = "";
+  }
+  if (cachedSnapshot === null || raw !== cachedRaw) {
+    cachedRaw = raw;
+    cachedSnapshot = { pledge: loadDevicePledge(), checkin: loadDeviceCheckin() };
+  }
+  return cachedSnapshot;
+}
+
+function serverSnapshot(): DeviceSnapshot | null {
+  return null;
+}
+
+export function MyClient() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Null during SSR/first paint (loading state), then device-local data.
+  const snapshot = useSyncExternalStore(subscribeToDeviceData, readDeviceSnapshot, serverSnapshot);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [cleared, setCleared] = useState(false);
+
+  const loaded = snapshot !== null;
+  const pledge = cleared ? null : (snapshot?.pledge ?? null);
+  const checkin = cleared ? null : (snapshot?.checkin ?? null);
+
+  const redrawCard = useCallback(() => {
+    if (canvasRef.current && pledge?.serialLabel) {
+      drawPledgeCard(canvasRef.current, {
+        label: pledge.label ?? GROUP_LABELS[pledge.participantGroup],
+        districtCode: pledge.districtCode ?? "dhaka",
+        serialLabel: pledge.serialLabel,
+        startDate: pledge.startDate,
+      });
+    }
+  }, [pledge]);
+
+  useEffect(() => {
+    redrawCard();
+    document.fonts?.ready.then(redrawCard).catch(() => undefined);
+  }, [redrawCard]);
+
+  function clearData() {
+    clearDeviceDashboardData();
+    setConfirmingClear(false);
+    setCleared(true);
+  }
+
+  const today = todayLocalIso();
+  const checkedInToday = checkin?.lastCheckinDate === today;
+  const isChild = pledge?.participantGroup === "child_with_guardian";
+  const progress = pledge ? pledgeProgress(pledge.startDate, today) : null;
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">আমার অগ্রগতি</h1>
+        <p className="leading-[1.7] text-slate-700">
+          Login ছাড়াই, শুধু এই device-এ সংরক্ষিত তথ্য থেকে আপনার ৪০ দিনের অঙ্গীকারের অগ্রগতি। এই তথ্য
+          server-এ যায় না এবং অন্য device-এ দেখা যাবে না।
+        </p>
+      </div>
+
+      {!loaded ? (
+        <StatusState
+          variant="loading"
+          title="তথ্য লোড হচ্ছে"
+          description="এই device-এ সংরক্ষিত অঙ্গীকার খোঁজা হচ্ছে।"
+        />
+      ) : (
+        <>
+          {cleared ? (
+            <StatusState
+              variant="success"
+              title="তথ্য মুছে ফেলা হয়েছে"
+              description="এই device-এ সংরক্ষিত অঙ্গীকার ও চেক-ইন তথ্য মুছে গেছে।"
+            />
+          ) : null}
+
+          {pledge && progress ? (
+            <section aria-labelledby="pledge-progress-heading" className={cardClass}>
+              <h2 id="pledge-progress-heading" className="text-lg font-bold text-slate-950">
+                ৪০ দিনের ফজর অঙ্গীকার
+              </h2>
+              <p className="text-sm leading-[1.7] text-slate-700">
+                অংশগ্রহণকারী: {GROUP_LABELS[pledge.participantGroup]}
+                {pledge.label ? ` · লেবেল: ${pledge.label}` : ""}
+              </p>
+
+              {isChild ? (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-[1.7] text-amber-950">
+                  শিশুদের সিরিয়াল সংরক্ষণ বা প্রকাশ করা হয় না। এই দৃশ্যটি শুধু অভিভাবকের device-এর জন্য —
+                  শিশু সবসময় অভিভাবকের সঙ্গে মসজিদে যাবে, ইনশাআল্লাহ।
+                </p>
+              ) : pledge.serialLabel ? (
+                <p className="text-sm leading-[1.7] text-slate-700">
+                  {pledge.isPreviewSerial
+                    ? `ডেমো প্রিভিউ সিরিয়াল: ${pledge.serialLabel} — এটি আসল বৈশ্বিক সিরিয়াল নয়।`
+                    : `আপনার সিরিয়াল: ${pledge.serialLabel}`}
+                </p>
+              ) : null}
+
+              <div className="space-y-2">
+                <p className="font-semibold text-slate-950">
+                  {progress.isComplete
+                    ? "আলহামদুলিল্লাহ, ৪০ দিন সম্পন্ন হয়েছে!"
+                    : `আজ ${toBanglaDigits(progress.dayNumber)}তম দিন — মোট ${toBanglaDigits(progress.totalDays)} দিনের মধ্যে`}
+                </p>
+                <div
+                  role="progressbar"
+                  aria-label="৪০ দিনের অগ্রগতি"
+                  aria-valuemin={0}
+                  aria-valuemax={progress.totalDays}
+                  aria-valuenow={progress.dayNumber}
+                  className="h-3 w-full overflow-hidden rounded-full bg-emerald-50"
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-700"
+                    style={{ width: `${progress.percent}%` }}
+                  />
+                </div>
+                <p className="text-sm leading-[1.7] text-slate-700">
+                  শুরু: {formatDateBn(pledge.startDate)} · শেষ: {formatDateBn(progress.endDate)}
+                  {progress.isComplete
+                    ? ""
+                    : ` · বাকি ${toBanglaDigits(progress.remainingDays)} দিন`}
+                </p>
+              </div>
+
+              {pledge.serialLabel ? (
+                <div className="space-y-4">
+                  <canvas
+                    ref={canvasRef}
+                    width={PLEDGE_CARD_W}
+                    height={PLEDGE_CARD_H}
+                    className="mx-auto w-full max-w-xs rounded-2xl border border-emerald-100 shadow-sm"
+                    aria-label="অঙ্গীকার কার্ডের প্রিভিউ"
+                  />
+                  <ActionButton
+                    onClick={() =>
+                      canvasRef.current &&
+                      downloadCanvas(canvasRef.current, "rijalul-fajr-pledge-card.png")
+                    }
+                    className="min-h-11 w-full rounded-xl bg-amber-600 px-5 py-2.5 font-semibold text-white hover:bg-amber-700"
+                  >
+                    কার্ড আবার ডাউনলোড করুন (PNG)
+                  </ActionButton>
+                </div>
+              ) : null}
+            </section>
+          ) : (
+            <StatusState
+              variant="empty"
+              title="এই device-এ কোনো অঙ্গীকার পাওয়া যায়নি"
+              description="আপনি এখনো এই device থেকে অঙ্গীকার করেননি, অথবা তথ্য মুছে ফেলেছেন। অঙ্গীকার করলে এখানেই ৪০ দিনের অগ্রগতি দেখা যাবে, ইনশাআল্লাহ।"
+              actionLabel="অঙ্গীকার করুন"
+              actionHref="/pledge"
+            />
+          )}
+
+          <section aria-labelledby="today-checkin-heading" className={cardClass}>
+            <h2 id="today-checkin-heading" className="text-lg font-bold text-slate-950">
+              আজকের চেক-ইন
+            </h2>
+            <p className="text-sm leading-[1.7] text-slate-700">
+              {checkedInToday
+                ? "আলহামদুলিল্লাহ! আজকের স্ব-প্রতিবেদিত চেক-ইন এই device-এ করা আছে।"
+                : "আজ এখনো এই device থেকে চেক-ইন করা হয়নি। এটি স্ব-প্রতিবেদিত অংশগ্রহণ — যাচাইকৃত মসজিদ হাজিরা নয়।"}
+            </p>
+            <PendingLink
+              href="/checkin"
+              className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white no-underline hover:bg-emerald-900"
+            >
+              {checkedInToday ? "চেক-ইন পৃষ্ঠা দেখুন" : "আজকের চেক-ইন করুন"}
+            </PendingLink>
+          </section>
+
+          {pledge || checkin ? (
+            <section aria-labelledby="device-data-heading" className={cardClass}>
+              <h2 id="device-data-heading" className="text-lg font-bold text-slate-950">
+                এই device-এর তথ্য
+              </h2>
+              <p className="text-sm leading-[1.7] text-slate-700">
+                অঙ্গীকার ও চেক-ইনের তথ্য শুধু এই browser-এই থাকে। চাইলে যেকোনো সময় মুছে ফেলতে পারেন —
+                মুছলে এই পৃষ্ঠায় আর অগ্রগতি দেখা যাবে না।
+              </p>
+              {confirmingClear ? (
+                <div className="space-y-3">
+                  <p className="font-semibold text-rose-900">
+                    নিশ্চিত তো? এই device-এর অঙ্গীকার ও চেক-ইন তথ্য মুছে যাবে।
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <ActionButton
+                      onClick={clearData}
+                      className="min-h-11 rounded-xl bg-rose-700 px-5 py-2.5 font-semibold text-white hover:bg-rose-800"
+                    >
+                      হ্যাঁ, মুছে ফেলুন
+                    </ActionButton>
+                    <ActionButton
+                      onClick={() => setConfirmingClear(false)}
+                      className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      বাতিল
+                    </ActionButton>
+                  </div>
+                </div>
+              ) : (
+                <ActionButton
+                  onClick={() => setConfirmingClear(true)}
+                  className="min-h-11 rounded-xl border border-rose-300 bg-white px-5 py-2.5 font-semibold text-rose-800 hover:bg-rose-50"
+                >
+                  এই device-এর তথ্য মুছুন
+                </ActionButton>
+              )}
+            </section>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
