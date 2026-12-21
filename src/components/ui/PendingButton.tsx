@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 /**
@@ -86,9 +87,15 @@ export function ActionButton({
     busyRef.current = true;
     setClicked(true);
     const started = Date.now();
+    // Safety: never stay stuck if onClick hangs and never settles.
+    const safety = setTimeout(() => {
+      busyRef.current = false;
+      setClicked(false);
+    }, 15000);
     try {
       await onClick?.();
     } finally {
+      clearTimeout(safety);
       const remaining = 400 - (Date.now() - started);
       if (remaining > 0) {
         await new Promise((resolve) => setTimeout(resolve, remaining));
@@ -114,7 +121,12 @@ export function ActionButton({
 /**
  * Navigation link with a visible pending state: on click it shows
  * spinner + "অপেক্ষা করুন…" and ignores further clicks until the
- * next page renders.
+ * next page renders. Only the clicked link shows pending. The state
+ * resets as soon as the pathname changes (the header/footer layout
+ * persists across navigations, so without this reset every clicked
+ * nav link would spin forever), and a safety timeout clears it if
+ * navigation never happens. Same-page and external links only flash
+ * briefly, since no pathname change will follow.
  */
 export function PendingLink({
   href,
@@ -125,7 +137,23 @@ export function PendingLink({
   children: ReactNode;
   className?: string;
 }) {
+  const pathname = usePathname();
   const [pending, setPending] = useState(false);
+  const [pendingMs, setPendingMs] = useState(10000);
+  const [seenPathname, setSeenPathname] = useState(pathname);
+
+  // Navigation finished (or started elsewhere): clear pending.
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    setPending(false);
+  }
+
+  // Safety net: pending must never stick.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => setPending(false), pendingMs);
+    return () => clearTimeout(timer);
+  }, [pending, pendingMs]);
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     if (pending) {
@@ -133,6 +161,9 @@ export function PendingLink({
       return;
     }
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const targetPath = href.split(/[?#]/)[0] || "/";
+    const noRouteChange = /^https?:\/\//.test(href) || targetPath === pathname;
+    setPendingMs(noRouteChange ? 600 : 10000);
     setPending(true);
   }
 
