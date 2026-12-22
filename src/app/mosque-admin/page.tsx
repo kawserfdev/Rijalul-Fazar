@@ -8,17 +8,31 @@ import { fetchOwnMosques } from "@/lib/mosque-admin/data.server";
 import { fetchPhase3Aggregates } from "@/lib/phase3.server";
 import { fetchLatestCampaign } from "@/lib/admin/phase2.server";
 import { MosqueQrCard } from "@/components/ui/MosqueQrCard";
-import { updateMosqueInfoAction } from "./actions";
+import {
+  createOwnVolunteerAction,
+  removeOwnVolunteerAction,
+  updateMosqueInfoAction,
+} from "./actions";
+import { VerifiedCheckinPanel } from "@/components/dashboard/VerifiedCheckinPanel";
+import { dhakaTodayIso } from "@/lib/dashboard-functionality";
+import {
+  fetchDueAnnouncements,
+  fetchTodayVerifiedCounts,
+  fetchVolunteers,
+} from "@/lib/dashboard-functionality.server";
 import { Badge, buttonClass } from "@/components/ui/design";
 import { Icon } from "@/components/ui/Icon";
 import { DISTRICTS } from "@/lib/districts";
 import { suppressSmallCount } from "@/lib/admin/shaping";
 import {
   AnnouncementBoard,
+  CampaignCalendarView,
   DashboardSection,
   DashboardSidebar,
   DashboardSubNav,
   DashboardTable,
+  DueAnnouncementsList,
+  NoticeBanner,
   ReportExportCard,
   SevenDayChart,
   StatCard,
@@ -41,7 +55,12 @@ function suppressedLabel(value: number | null): string {
   return value === null ? "<৫ (গোপন)" : toBanglaDigits(value);
 }
 
-export default async function MosqueAdminPage() {
+export default async function MosqueAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const { notice } = await searchParams;
   const auth = await getMosqueAdminAuthState();
   if (auth.status === "anonymous") {
     redirect("/mosque-admin/login");
@@ -59,11 +78,19 @@ export default async function MosqueAdminPage() {
     );
   }
 
-  const [mosques, phase3, campaign] = await Promise.all([
+  const [mosques, phase3, campaign, dueAnnouncements, volunteers] = await Promise.all([
     fetchOwnMosques(auth.mosqueIds),
     fetchPhase3Aggregates(),
     fetchLatestCampaign(),
+    fetchDueAnnouncements(),
+    fetchVolunteers(auth.mosqueIds),
   ]);
+  const todayCountsByMosque = new Map(
+    await Promise.all(
+      mosques.map(async (mosque) => [mosque.id, await fetchTodayVerifiedCounts(mosque.id)] as const)
+    )
+  );
+  const mosqueNameById = new Map(mosques.map((m) => [m.id, m.name_bn]));
   const qrByMosqueId = new Map(phase3.qrByMosque.map((row) => [row.mosqueId, row]));
   const first = mosques[0];
 
@@ -78,6 +105,7 @@ export default async function MosqueAdminPage() {
         ]
       : []),
     { href: "#announcement", icon: "campaign", label: "ঘোষণা" },
+    { href: "#calendar", icon: "calendar_month", label: "ক্যালেন্ডার ও স্বেচ্ছাসেবী" },
     { href: first ? `#report-${first.id}` : "#announcement", icon: "summarize", label: "প্রতিবেদন" },
     { href: "/fajrkit", icon: "print", label: "ফজরকিট" },
   ];
@@ -85,6 +113,7 @@ export default async function MosqueAdminPage() {
   return (
     <div className="space-y-6">
       <DashboardSubNav items={navItems} ariaLabel="আয়োজক ড্যাশবোর্ড বিভাগ" />
+      <NoticeBanner code={notice} />
 
       <header id="overview" className="scroll-mt-24">
         {first ? (
@@ -131,7 +160,101 @@ export default async function MosqueAdminPage() {
         title="মসজিদ ঘোষণা বোর্ড (Mosque Announcements)"
         subtitle="কেন্দ্রীয় ক্যাম্পেইন ঘোষণা — প্রকাশ ও সম্পাদনা Super Admin করেন।"
       >
-        <AnnouncementBoard campaign={campaign} />
+        <div className="space-y-4">
+          <AnnouncementBoard campaign={campaign} />
+          <DueAnnouncementsList announcements={dueAnnouncements} />
+        </div>
+      </DashboardSection>
+
+      <DashboardSection
+        id="calendar"
+        icon="calendar_month"
+        title="ক্যাম্পেইন ক্যালেন্ডার ও স্বেচ্ছাসেবী (Campaign Calendar & Volunteers)"
+        subtitle="ক্যালেন্ডার ক্যাম্পেইনের তারিখ থেকে তৈরি। স্বেচ্ছাসেবীর যোগাযোগ ব্যক্তিগত — শুধু এই প্যানেলে দেখা যায়।"
+      >
+        <CampaignCalendarView campaign={campaign} todayIso={dhakaTodayIso()} />
+        <h3 className="mt-6 flex items-center gap-2 text-lg font-bold text-emerald-deep">
+          <Icon name="volunteer_activism" size={22} />
+          আমার মসজিদের স্বেচ্ছাসেবী
+        </h3>
+        {!volunteers.available ? (
+          <p className="mt-3 rounded-button border border-pending-border bg-pending-bg p-3 text-sm leading-[1.7] text-pending-ink">
+            এই সুবিধার ডাটাবেস migration এখনো চালানো হয়নি — তালিকা সংরক্ষণ হবে না। Migration চালালে
+            এটি কাজ করবে, ইনশাআল্লাহ।
+          </p>
+        ) : null}
+        {volunteers.volunteers.length === 0 ? (
+          <p className="mt-3 text-text-muted">কোনো স্বেচ্ছাসেবী তালিকাভুক্ত নেই।</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {volunteers.volunteers.map((volunteer) => (
+              <li
+                key={volunteer.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border-sage bg-sage p-3"
+              >
+                <span className="text-sm">
+                  <span className="font-semibold">{volunteer.name}</span> · {volunteer.role_label}
+                  {volunteer.mosque_id
+                    ? ` · ${mosqueNameById.get(volunteer.mosque_id) ?? "মসজিদ"}`
+                    : ""}
+                  {volunteer.contact_private ? (
+                    <span className="text-text-muted">
+                      {" "}
+                      · যোগাযোগ (ব্যক্তিগত): {volunteer.contact_private}
+                    </span>
+                  ) : null}
+                </span>
+                <form action={removeOwnVolunteerAction}>
+                  <input type="hidden" name="id" value={volunteer.id} />
+                  <PendingButton className={buttonClass("secondary")}>সরান</PendingButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {first ? (
+          <form
+            action={createOwnVolunteerAction}
+            className="mt-5 flex flex-wrap gap-2 border-t border-border-sage pt-5"
+          >
+            <input
+              name="name"
+              required
+              maxLength={120}
+              placeholder="স্বেচ্ছাসেবীর নাম"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <input
+              name="role_label"
+              required
+              maxLength={80}
+              placeholder="ভূমিকা (যেমন: জাগরণ দল)"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <input
+              name="contact_private"
+              maxLength={120}
+              placeholder="যোগাযোগ (ব্যক্তিগত, ঐচ্ছিক)"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <select
+              name="mosque_id"
+              className="min-h-11 rounded-button border border-border-sage bg-white px-3"
+              aria-label="মসজিদ"
+              defaultValue={first.id}
+            >
+              {mosques.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name_bn}
+                </option>
+              ))}
+            </select>
+            <PendingButton className={buttonClass("gold")}>
+              <Icon name="person_add" size={18} />
+              স্বেচ্ছাসেবী যোগ করুন
+            </PendingButton>
+          </form>
+        ) : null}
       </DashboardSection>
 
       {mosques.length === 0 ? (
@@ -145,6 +268,11 @@ export default async function MosqueAdminPage() {
             { href: `#profile-${mosque.id}`, icon: "settings", label: "মসজিদ প্রোফাইল ও সময়" },
             { href: `#chart-${mosque.id}`, icon: "fact_check", label: "উপস্থিতি ও কাতার লগ" },
             { href: `#qr-${mosque.id}`, icon: "qr_code_2", label: "QR কোড ও প্রিন্ট" },
+            {
+              href: `#verified-${mosque.id}`,
+              icon: "qr_code_scanner",
+              label: "QR স্ক্যান ও যাচাইকৃত হাজিরা",
+            },
             { href: `#moderation-${mosque.id}`, icon: "shield_person", label: "মডারেশন ও অনুমোদন" },
             { href: "#announcement", icon: "campaign", label: "নোটিশ ও ঘোষণা" },
             { href: `#report-${mosque.id}`, icon: "summarize", label: "প্রতিবেদন ও এক্সপোর্ট" },
@@ -186,7 +314,7 @@ export default async function MosqueAdminPage() {
                   </p>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                   <StatCard
                     icon="group"
                     label="এই মসজিদের অঙ্গীকার"
@@ -204,6 +332,20 @@ export default async function MosqueAdminPage() {
                     label="আজকের চেক-ইন, এই মসজিদ"
                     value={toBanglaDigits(mosque.stats.todayMosqueCheckins)}
                     note="স্ব-প্রতিবেদিত, যাচাইকৃত হাজিরা নয়"
+                  />
+                  <StatCard
+                    icon="verified"
+                    label="আজকের যাচাইকৃত হাজিরা"
+                    value={
+                      mosque.todayVerifiedAttendance === null
+                        ? "—"
+                        : suppressedLabel(suppressSmallCount(mosque.todayVerifiedAttendance))
+                    }
+                    note={
+                      mosque.todayVerifiedAttendance === null
+                        ? "migration বাকি — হিসাব পাওয়া যাচ্ছে না"
+                        : "আপনার নিশ্চিত করা সমষ্টিগত হিসাব; স্ব-প্রতিবেদিত থেকে আলাদা"
+                    }
                   />
                   <StatCard
                     icon="map"
@@ -250,6 +392,22 @@ export default async function MosqueAdminPage() {
                     <MosqueQrCard mosqueNameBn={mosque.name_bn} slug={mosque.slug} />
                   </div>
                 </div>
+
+                <DashboardSection
+                  id={`verified-${mosque.id}`}
+                  icon="qr_code_scanner"
+                  title="QR স্ক্যান ও যাচাইকৃত হাজিরা (Verified Attendance)"
+                  subtitle="ক্যামেরা স্ক্যান বা হাতে কোড লিখে, সমষ্টিগত সংখ্যা নিশ্চিত করুন। স্ক্যান একাই যাচাইকৃত নয়।"
+                >
+                  <VerifiedCheckinPanel
+                    mosqueId={mosque.id}
+                    mosqueSlug={mosque.slug}
+                    mosqueNameBn={mosque.name_bn}
+                    todayIso={dhakaTodayIso()}
+                    existing={todayCountsByMosque.get(mosque.id) ?? null}
+                    available={mosque.todayVerifiedAttendance !== null}
+                  />
+                </DashboardSection>
 
                 <div className="grid items-start gap-6 xl:grid-cols-3">
                   <DashboardSection

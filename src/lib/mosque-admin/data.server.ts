@@ -7,6 +7,7 @@ import {
   type ParticipantGroupAggregate,
   type SevenDayPoint,
 } from "@/lib/dashboard-chart";
+import { shapeVerifiedAttendance, type VerifiedAttendanceRow } from "@/lib/dashboard-functionality";
 import {
   canAccessMosque,
   isValidInviteEmail,
@@ -43,6 +44,8 @@ export interface OwnMosque {
   sevenDay: SevenDayPoint[];
   /** Aggregate pledge counts by group; child pledges aggregate-only. */
   participantGroups: ParticipantGroupAggregate[];
+  /** Mosque-admin confirmed verified attendance today; null = migration pending. Separate from self-reported. */
+  todayVerifiedAttendance: number | null;
 }
 
 function dhakaToday(): string {
@@ -184,48 +187,66 @@ export async function fetchOwnMosques(allowedMosqueIds: string[]): Promise<OwnMo
 
   return Promise.all(
     mosques.map(async (mosque) => {
-      const [pledges, childPledges, mosqueCheckins, districtCheckins, sevenDayRows, groupRows] =
-        await Promise.all([
-          client
-            .from("pledges")
-            .select("id", { count: "exact", head: true })
-            .eq("mosque_id", mosque.id),
-          client
-            .from("pledges")
-            .select("id", { count: "exact", head: true })
-            .eq("mosque_id", mosque.id)
-            .eq("participant_group", "child_with_guardian"),
-          client
-            .from("daily_checkins")
-            .select("id", { count: "exact", head: true })
-            .eq("mosque_id", mosque.id)
-            .eq("prayer_date", today)
-            .eq("verification_type", "self_reported"),
-          client
-            .from("daily_checkins")
-            .select("id", { count: "exact", head: true })
-            .eq("district_code", mosque.district_code)
-            .eq("prayer_date", today)
-            .eq("verification_type", "self_reported"),
-          client
-            .from("daily_checkins")
-            .select("prayer_date,verification_type")
-            .eq("mosque_id", mosque.id)
-            .gte("prayer_date", sevenDayStartIso(today))
-            .lte("prayer_date", today)
-            .limit(20000),
-          client
-            .from("pledges")
-            .select("participant_group")
-            .eq("mosque_id", mosque.id)
-            .limit(10000),
-        ]);
+      const [
+        pledges,
+        childPledges,
+        mosqueCheckins,
+        districtCheckins,
+        sevenDayRows,
+        groupRows,
+        verifiedRows,
+      ] = await Promise.all([
+        client
+          .from("pledges")
+          .select("id", { count: "exact", head: true })
+          .eq("mosque_id", mosque.id),
+        client
+          .from("pledges")
+          .select("id", { count: "exact", head: true })
+          .eq("mosque_id", mosque.id)
+          .eq("participant_group", "child_with_guardian"),
+        client
+          .from("daily_checkins")
+          .select("id", { count: "exact", head: true })
+          .eq("mosque_id", mosque.id)
+          .eq("prayer_date", today)
+          .eq("verification_type", "self_reported"),
+        client
+          .from("daily_checkins")
+          .select("id", { count: "exact", head: true })
+          .eq("district_code", mosque.district_code)
+          .eq("prayer_date", today)
+          .eq("verification_type", "self_reported"),
+        client
+          .from("daily_checkins")
+          .select("prayer_date,verification_type")
+          .eq("mosque_id", mosque.id)
+          .gte("prayer_date", sevenDayStartIso(today))
+          .lte("prayer_date", today)
+          .limit(20000),
+        client.from("pledges").select("participant_group").eq("mosque_id", mosque.id).limit(10000),
+        client
+          .from("verified_attendance_records")
+          .select(
+            "mosque_id,prayer_date,teen_count,youth_count,adult_count,guardian_count,child_with_guardian_count"
+          )
+          .eq("mosque_id", mosque.id)
+          .gte("prayer_date", sevenDayStartIso(today))
+          .lte("prayer_date", today)
+          .limit(100),
+      ]);
+      const verified = shapeVerifiedAttendance(
+        verifiedRows.error ? null : ((verifiedRows.data ?? []) as VerifiedAttendanceRow[]),
+        today
+      );
       return {
         ...mosque,
         sevenDay: shapeSevenDayCheckins(
           (sevenDayRows.data ?? []) as { prayer_date: string; verification_type: string }[],
-          today
+          today,
+          verified.dailyTotals
         ),
+        todayVerifiedAttendance: verified.todayTotal,
         participantGroups: shapeParticipantGroups(
           (groupRows.data ?? []) as { participant_group: string }[]
         ),

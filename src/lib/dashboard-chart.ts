@@ -50,7 +50,16 @@ export function sevenDayStartIso(todayIso: string): string {
  * (oldest first, matching the design's শনি…শুক্র bar order for the
  * current week). Days with no rows are honest zeroes.
  */
-export function shapeSevenDayCheckins(rows: CheckinDayRow[], todayIso: string): SevenDayPoint[] {
+export function shapeSevenDayCheckins(
+  rows: CheckinDayRow[],
+  todayIso: string,
+  /**
+   * Mosque-admin confirmed verified attendance, already aggregated per
+   * day (verified_attendance_records). Added to the verified series
+   * ONLY — never to self-reported, and the two series stay separate.
+   */
+  verifiedDailyTotals: { prayer_date: string; count: number }[] = []
+): SevenDayPoint[] {
   const counts = new Map<string, { self: number; verified: number }>();
   for (const row of rows) {
     const entry = counts.get(row.prayer_date) ?? { self: 0, verified: 0 };
@@ -59,6 +68,11 @@ export function shapeSevenDayCheckins(rows: CheckinDayRow[], todayIso: string): 
     } else {
       entry.self += 1;
     }
+    counts.set(row.prayer_date, entry);
+  }
+  for (const row of verifiedDailyTotals) {
+    const entry = counts.get(row.prayer_date) ?? { self: 0, verified: 0 };
+    entry.verified += row.count;
     counts.set(row.prayer_date, entry);
   }
   const points: SevenDayPoint[] = [];

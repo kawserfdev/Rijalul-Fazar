@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getRequiredPublicSupabaseEnv } from "@/lib/env";
 import { getSupabaseServiceRoleKey } from "@/lib/env.server";
 import { shapeSevenDayCheckins, sevenDayStartIso, type SevenDayPoint } from "@/lib/dashboard-chart";
+import { shapeVerifiedAttendance, type VerifiedAttendanceRow } from "@/lib/dashboard-functionality";
 import {
   shapeDistrictStats,
   shapeWallModeration,
@@ -58,6 +59,8 @@ export interface AdminDashboardData {
   auditLog: AuditEntry[];
   wallRows: WallModerationRow[];
   childPledgeCount: number;
+  /** Mosque-admin confirmed verified attendance today; null = migration pending. Separate metric, never merged with self-reported. */
+  todayVerifiedAttendance: number | null;
   /** Last 7 days aggregate check-ins; self-reported/verified separate, small counts suppressed. */
   sevenDay: SevenDayPoint[];
   stats: {
@@ -137,6 +140,20 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       .lte("prayer_date", dhakaToday())
       .limit(20000),
   ]);
+  // Verified attendance (separate metric). Error = migration pending:
+  // summary totals stay null so the UI says so instead of showing 0.
+  const verifiedResult = await client
+    .from("verified_attendance_records")
+    .select(
+      "mosque_id,prayer_date,teen_count,youth_count,adult_count,guardian_count,child_with_guardian_count"
+    )
+    .gte("prayer_date", sevenDayStartIso(dhakaToday()))
+    .lte("prayer_date", dhakaToday())
+    .limit(20000);
+  const verified = shapeVerifiedAttendance(
+    verifiedResult.error ? null : ((verifiedResult.data ?? []) as VerifiedAttendanceRow[]),
+    dhakaToday()
+  );
   // All mosques; fajr_jamaat_time may not exist until migration applied.
   let allMosques: AdminMosque[] = [];
   {
@@ -196,8 +213,10 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
     wallRows: shapeWallModeration((wall.data ?? []) as WallModerationRow[]),
     sevenDay: shapeSevenDayCheckins(
       (sevenDayRows.data ?? []) as { prayer_date: string; verification_type: string }[],
-      dhakaToday()
+      dhakaToday(),
+      verified.dailyTotals
     ),
+    todayVerifiedAttendance: verified.todayTotal,
     childPledgeCount: childCount.count ?? 0,
     stats: {
       totalPledges: pledgeCount.count ?? 0,

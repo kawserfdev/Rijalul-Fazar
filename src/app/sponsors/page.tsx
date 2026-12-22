@@ -57,6 +57,17 @@ export default async function SponsorsPage() {
             {sponsors.map((sponsor) => (
               <li key={sponsor.id}>
                 <Card className="h-full">
+                  {sponsor.logo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- sponsor logo from validated https URL / storage
+                    <img
+                      src={sponsor.logo_url}
+                      alt={`${sponsor.name} লোগো`}
+                      width={96}
+                      height={96}
+                      loading="lazy"
+                      className="mb-3 h-24 w-24 rounded-card border border-border-sage bg-white object-contain p-2"
+                    />
+                  ) : null}
                   <p className="text-lg font-bold text-emerald-deep">{sponsor.name}</p>
                   {sponsor.note ? (
                     <p className="mt-1.5 text-sm leading-[1.7] text-text-muted">{sponsor.note}</p>
