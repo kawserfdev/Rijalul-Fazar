@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { ActionButton } from "@/components/ui/PendingButton";
 import { buttonClass, Card, SectionHeading } from "@/components/ui/design";
+import { Icon } from "@/components/ui/Icon";
 import { StatusState } from "@/components/ui/StatusState";
 import {
   parseSafetyChecklist,
@@ -61,10 +62,14 @@ export function SafetyChecklist() {
 
   return (
     <Card tone="cream">
-      <SectionHeading eyebrow="পরিবারের জন্য" title="নিরাপত্তা চেকলিস্ট">
+      <SectionHeading eyebrow="পরিবারের জন্য" title="সেফটি চেকলিস্ট">
         একটা একটা করে টিক দিন — তাড়া নেই। টিকগুলো শুধু এই ফোনেই থাকে, কোথাও পাঠানো হয় না।
       </SectionHeading>
-      <p className="mt-2 text-sm font-semibold text-emerald-deep" aria-live="polite">
+      <p
+        className="mt-2 flex items-center gap-gutter-xs text-sm font-semibold text-emerald-deep"
+        aria-live="polite"
+      >
+        <Icon name="fact_check" size={18} />
         {loaded
           ? `${toBanglaDigits(progress.done)}/${toBanglaDigits(progress.total)} সম্পন্ন`
           : "লোড হচ্ছে…"}
@@ -86,7 +91,12 @@ export function SafetyChecklist() {
                   onChange={() => toggle(item.id)}
                   className="h-5 w-5 shrink-0 accent-emerald-deep"
                 />
-                <span className="leading-[1.6]">{item.label}</span>
+                <span className="flex items-center gap-gutter-xs leading-[1.6]">
+                  {checked ? (
+                    <Icon name="check_circle" size={18} className="shrink-0 text-emerald-deep" />
+                  ) : null}
+                  {item.label}
+                </span>
               </label>
             </li>
           );
@@ -137,7 +147,7 @@ export function SafetyEscalationForm() {
 
   return (
     <Card>
-      <SectionHeading eyebrow="কিছু ঠিক না লাগলে" title="নিরাপত্তা বিষয়ে জানান">
+      <SectionHeading eyebrow="কিছু ঠিক না লাগলে" title="সেফটি রিপোর্ট — নিরাপত্তা বিষয়ে জানান">
         কোনো অনিরাপদ অভ্যাস বা গোপনীয়তার ঝুঁকি দেখলে এখানে জানান। লেখাটি শুধু দায়িত্বশীল অ্যাডমিন দেখবেন,
         কোথাও প্রকাশ হবে না। অনুগ্রহ করে কোনো শিশুর নাম, ছবি, ফোন নম্বর বা বাসার ঠিকানা লিখবেন না।
       </SectionHeading>
@@ -203,7 +213,7 @@ export function SafetyEscalationForm() {
           </div>
           <div>
             <label htmlFor="escalationContact" className={labelClass}>
-              আপনার যোগাযোগ (ঐচ্ছিক, গোপন থাকবে)
+              আপনার (অভিভাবকের) যোগাযোগ (ঐচ্ছিক, গোপন থাকবে)
             </label>
             <input
               id="escalationContact"
@@ -222,10 +232,64 @@ export function SafetyEscalationForm() {
             disabled={details.trim().length < 10}
             className={buttonClass("gold", "w-full sm:w-auto")}
           >
+            <Icon name="shield" size={18} />
             গোপনে জানান
           </ActionButton>
         </form>
       )}
     </Card>
+  );
+}
+
+const FAQS = [
+  {
+    q: "প্রশ্ন: আমার সন্তানকে কখন থেকে ফজর অভ্যাসে যুক্ত করব?",
+    a: "৭ বছর বয়স থেকে স্নেহের সাথে অভ্যাস করান, জোর বা কড়া আচরণ করবেন না। ছুটির দিন দিয়ে শুরু করা সবচেয়ে কার্যকর।",
+  },
+  {
+    q: "প্রশ্ন: ভোরের নিরাপত্তার জন্য কী ব্যবস্থা নেওয়া উচিত?",
+    a: "সর্বদা সন্তানের সাথে থাকুন, পরিচিত ও আলোকিত রাস্তা ব্যবহার করুন এবং রাস্তায় প্রতিবেশী অভিভাবকদের সাথে দলবদ্ধভাবে যাতায়াত করুন।",
+  },
+  {
+    q: "প্রশ্ন: শিশুর তথ্য কি কোথাও প্রকাশ হয়?",
+    a: "না। শিশুর ছবি, ফোন নম্বর, বাসার ঠিকানা বা ব্যক্তিগত হাজিরা কখনোই সংগ্রহ বা প্রকাশ করা হয় না, আর শিশুর অঙ্গীকার পাবলিক দেয়ালে দেখানো হয় না।",
+  },
+] as const;
+
+/** FAQ accordion (code.html expand_more rows) — ActionButton per row. */
+export function SafetyFaq() {
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <ul className="mt-gutter-lg space-y-gutter-sm">
+      {FAQS.map((faq, i) => (
+        <li key={faq.q} className="rounded-md border border-border-sage bg-white">
+          <ActionButton
+            onClick={() => setOpen(open === i ? null : i)}
+            aria-expanded={open === i}
+            className="flex min-h-11 w-full items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md text-left font-semibold text-emerald-deep"
+          >
+            {faq.q}
+            <Icon
+              name="expand_more"
+              size={20}
+              className={`shrink-0 transition-transform ${open === i ? "rotate-180" : ""}`}
+            />
+          </ActionButton>
+          {open === i ? (
+            <p className="px-gutter-lg pb-gutter-lg text-body-md text-ink">{faq.a}</p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Honest resource action: prints this guide (browser "Save as PDF"). */
+export function SafetyPrintButton({ children }: { children: string }) {
+  return (
+    <ActionButton onClick={() => window.print()} className={buttonClass("gold")}>
+      <Icon name="download" size={18} />
+      {children}
+    </ActionButton>
   );
 }
