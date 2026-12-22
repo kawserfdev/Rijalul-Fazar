@@ -22,6 +22,12 @@ import { drawPledgeCard, PLEDGE_CARD_H, PLEDGE_CARD_W } from "@/lib/pledge-card"
 import { Badge, buttonClass } from "@/components/ui/design";
 import { CERT_H, CERT_W, certificateEligibility, drawCertificate } from "@/lib/certificate";
 import type { ParticipantGroup } from "@/types/database";
+import {
+  DEFAULT_PRIVACY_SETTINGS,
+  loadPrivacySettings,
+  savePrivacySettings,
+  type PrivacySettings,
+} from "@/lib/privacy-settings";
 
 const GROUP_LABELS: Record<ParticipantGroup, string> = {
   child_with_guardian: "শিশু (অভিভাবকের সঙ্গে)",
@@ -74,6 +80,16 @@ export function MyClient({ account = null }: { account?: AccountDashboard | null
   // Null during SSR/first paint (loading state), then device-local data.
   const snapshot = useSyncExternalStore(subscribeToDeviceData, readDeviceSnapshot, serverSnapshot);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [privacy, setPrivacy] = useState<PrivacySettings>(() =>
+    typeof window === "undefined" ? DEFAULT_PRIVACY_SETTINGS : loadPrivacySettings()
+  );
+  function togglePrivacy(key: keyof PrivacySettings) {
+    setPrivacy((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      savePrivacySettings(next);
+      return next;
+    });
+  }
   const [cleared, setCleared] = useState(false);
 
   const loaded = snapshot !== null;
@@ -233,7 +249,7 @@ export function MyClient({ account = null }: { account?: AccountDashboard | null
               </h2>
               <p className="text-sm leading-[1.7] text-slate-700">
                 অংশগ্রহণকারী: {GROUP_LABELS[pledge.participantGroup]}
-                {pledge.label ? ` · লেবেল: ${pledge.label}` : ""}
+                {pledge.label && privacy.showLabelOnDevice ? ` · লেবেল: ${pledge.label}` : ""}
               </p>
 
               {isChild ? (
@@ -393,6 +409,76 @@ export function MyClient({ account = null }: { account?: AccountDashboard | null
             >
               {checkedInToday ? "চেক-ইন পৃষ্ঠা দেখুন" : "আজকের চেক-ইন করুন"}
             </PendingLink>
+          </section>
+
+          <section aria-labelledby="guardian-heading" className={cardClass}>
+            <h2 id="guardian-heading" className="text-lg font-bold text-emerald-deep">
+              অভিভাবক নিয়ন্ত্রণ কেন্দ্র
+            </h2>
+            <p className="rounded-xl border border-gold bg-cream px-4 py-3 text-sm leading-[1.8] text-ink">
+              সম্পূর্ণ প্রাইভেট স্পেস: শিশুর কোনো তথ্য, লেবেল বা সিরিয়াল কখনোই পাবলিক ওয়ালে প্রকাশ হয় না।
+              সন্তানের ফজরের অভ্যাস হোক নিরাপদ, আনন্দময় ও আপনার তত্ত্বাবধানে।
+            </p>
+            <ul className="space-y-2 text-sm leading-[1.8] text-text-muted">
+              <li>✓ এশার পর দ্রুত ঘুম — ভোরে ওঠা সহজ হয়</li>
+              <li>✓ আলোকিত রাস্তায় অভিভাবকের সঙ্গে সরাসরি মসজিদে যাতায়াত</li>
+              <li>✓ কোনো তদারকিবিহীন মিটআপ নয়, ছবি/ফোন/ঠিকানা কখনো নয়</li>
+            </ul>
+            <PendingLink href="/safety" className={buttonClass("secondary", "w-full")}>
+              সম্পূর্ণ অভিভাবক সহায়িকা পড়ুন
+            </PendingLink>
+          </section>
+
+          <section aria-labelledby="privacy-heading" className={cardClass}>
+            <h2 id="privacy-heading" className="text-lg font-bold text-emerald-deep">
+              গোপনীয়তা ও সেটিংস
+            </h2>
+            <p className="text-sm leading-[1.8] text-text-muted">
+              এই পছন্দগুলো শুধু এই browser-এই থাকে — server-এ কিছু বদলায় না, কোথাও প্রকাশও হয় না।
+            </p>
+            {(
+              [
+                [
+                  "showLabelOnDevice",
+                  "এই device-এ আমার লেবেল দেখান",
+                  "বন্ধ করলেও অঙ্গীকার ঠিকই থাকবে, শুধু লেবেলটা চোখের আড়ালে।",
+                ],
+                [
+                  "fajrReminderNote",
+                  "ফজরের স্মরণিকা নোট",
+                  "এই পৃষ্ঠায় মৃদু স্মরণ — কোনো push notification পাঠানো হয় না।",
+                ],
+                ["sharePrompts", "শেয়ার কার্ডের আমন্ত্রণ", "আপনজনকে ডাকতে চাইলে তবেই — জোরাজুরি নেই।"],
+              ] as const
+            ).map(([key, title, detail]) => (
+              <div
+                key={key}
+                className="flex items-center justify-between gap-4 rounded-xl border border-border-sage bg-sage px-4 py-3"
+              >
+                <div>
+                  <p className="font-semibold text-emerald-deep">{title}</p>
+                  <p className="text-sm leading-[1.7] text-text-muted">{detail}</p>
+                </div>
+                <ActionButton
+                  role="switch"
+                  aria-checked={privacy[key]}
+                  aria-label={title}
+                  onClick={() => togglePrivacy(key)}
+                  className={
+                    privacy[key]
+                      ? "min-h-11 shrink-0 rounded-full bg-emerald-deep px-4 py-2 text-sm font-semibold text-white"
+                      : "min-h-11 shrink-0 rounded-full border border-border-sage bg-white px-4 py-2 text-sm font-semibold text-text-muted"
+                  }
+                >
+                  {privacy[key] ? "চালু" : "বন্ধ"}
+                </ActionButton>
+              </div>
+            ))}
+            {privacy.fajrReminderNote ? (
+              <p className="text-sm leading-[1.8] text-text-muted">
+                মনে রাখুন: আজ রাতে তাড়াতাড়ি ঘুম, কাল ভোরে মসজিদ — নিজের ও আপনজনের পরকালের জন্য।
+              </p>
+            ) : null}
           </section>
 
           {pledge || checkin ? (
