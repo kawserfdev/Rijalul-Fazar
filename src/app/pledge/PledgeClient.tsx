@@ -5,6 +5,9 @@ import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
 import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
+import { Badge, buttonClass, Card } from "@/components/ui/design";
+import { districtNameBn } from "@/lib/districts";
+import { toBanglaDigits } from "@/lib/date";
 import { downloadCanvas } from "@/lib/canvas";
 import { getOrCreateClientToken } from "@/lib/client-token";
 import { saveDevicePledge } from "@/lib/device-dashboard";
@@ -133,11 +136,15 @@ export function PledgeClient({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">৪০ দিনের ফজর অঙ্গীকার</h1>
-        <p className="leading-[1.7] text-slate-700">
-          নাম বা ব্যক্তিগত তথ্য ছাড়াই অঙ্গীকার করুন। প্রকাশ্য লেবেল হিসেবে শুধু নিরাপদ পূর্বনির্ধারিত লেবেল
-          ব্যবহার হয়, যাতে কারো গোপনীয়তা প্রকাশ না পায়।
+      <div className="space-y-3">
+        <Badge kind="gold">পরকালের পথে একটি ছোট্ট পদক্ষেপ</Badge>
+        <h1 className="text-3xl font-bold leading-snug text-emerald-deep sm:text-4xl">
+          ৪০ দিনের ফজর অঙ্গীকার
+        </h1>
+        <p className="max-w-2xl leading-[1.8] text-text-muted">
+          ভোরের আজান যখন পাড়া জুড়ে ভেসে আসে, তখন বিছানা ছাড়াটাই সবচেয়ে কঠিন — আবার সবচেয়ে সুন্দরও।
+          নিজের জন্য, বাবা-মা আর আপনজনদের পরকালের কল্যাণের দোয়া নিয়ে আজ থেকেই শুরু করুন। নাম বা ব্যক্তিগত
+          তথ্য লাগবে না; শুধু একটি নিরাপদ লেবেল, যাতে গোপনীয়তা অটুট থাকে।
         </p>
       </div>
 
@@ -151,61 +158,80 @@ export function PledgeClient({
             void submit();
           }}
         >
-          <div>
-            <label htmlFor="group" className={labelClass}>
-              অংশগ্রহণকারীর ধরন
-            </label>
-            <select
-              id="group"
-              className={inputClass}
-              value={group}
-              onChange={(event) => {
-                setGroup(event.target.value as ParticipantGroup);
-                setPreset("");
-                setPublicWall(false);
-              }}
-            >
+          <div className="space-y-2">
+            <p className={labelClass}>অংশগ্রহণকারীর ধরন</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="অংশগ্রহণকারীর ধরন">
               {(Object.keys(GROUP_LABELS) as ParticipantGroup[]).map((key) => (
-                <option key={key} value={key}>
+                <ActionButton
+                  key={key}
+                  type="button"
+                  aria-pressed={group === key}
+                  onClick={() => {
+                    setGroup(key);
+                    setPreset("");
+                    setPublicWall(false);
+                    setGuardianConfirmed(false);
+                  }}
+                  className={
+                    group === key
+                      ? "min-h-11 rounded-full bg-emerald-deep px-4 py-2 text-sm font-semibold text-white"
+                      : "min-h-11 rounded-full border border-border-sage bg-sage px-4 py-2 text-sm font-semibold text-emerald-deep hover:bg-cream"
+                  }
+                >
                   {GROUP_LABELS[key]}
-                </option>
+                </ActionButton>
               ))}
-            </select>
+            </div>
           </div>
 
           {isChild ? (
-            <label className="flex min-h-11 items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-[1.7] text-amber-950">
+            <label className="flex min-h-11 items-start gap-3 rounded-card border-2 border-gold bg-cream px-4 py-3 text-sm leading-[1.8] text-ink">
               <input
                 type="checkbox"
                 className="mt-1 h-5 w-5 shrink-0"
                 checked={guardianConfirmed}
                 onChange={(event) => setGuardianConfirmed(event.target.checked)}
               />
-              <span>আমি অভিভাবক হিসেবে নিশ্চিত করছি, শিশুটি আমার সঙ্গে মসজিদে যাবে।</span>
+              <span>
+                আমি অভিভাবক হিসেবে নিশ্চিত করছি — আমার সন্তান আমার হাত ধরেই মসজিদে যাবে, ইনশাআল্লাহ।
+                শিশুর নাম, ছবি বা কোনো তথ্য এখানে নেওয়া হয় না।
+              </span>
             </label>
           ) : null}
 
           {!isChild ? (
             <>
-              <div>
-                <label htmlFor="preset" className={labelClass}>
-                  কার্ডের লেবেল (ঐচ্ছিক)
-                </label>
-                <select
-                  id="preset"
-                  className={inputClass}
-                  value={preset}
-                  onChange={(event) =>
-                    setPreset(event.target.value as SafePledgeLabelPresetKey | "")
-                  }
-                >
-                  <option value="">লেবেল ছাড়া</option>
+              <div className="space-y-2">
+                <p className={labelClass}>কার্ডের লেবেল (ঐচ্ছিক, শুধু অনুমোদিত লেবেল)</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="কার্ডের লেবেল">
+                  <ActionButton
+                    type="button"
+                    aria-pressed={preset === ""}
+                    onClick={() => setPreset("")}
+                    className={
+                      preset === ""
+                        ? "min-h-11 rounded-full bg-emerald-deep px-4 py-2 text-sm font-semibold text-white"
+                        : "min-h-11 rounded-full border border-border-sage bg-sage px-4 py-2 text-sm font-semibold text-emerald-deep hover:bg-cream"
+                    }
+                  >
+                    লেবেল ছাড়া
+                  </ActionButton>
                   {allowedPresets.map((key) => (
-                    <option key={key} value={key}>
+                    <ActionButton
+                      key={key}
+                      type="button"
+                      aria-pressed={preset === key}
+                      onClick={() => setPreset(key)}
+                      className={
+                        preset === key
+                          ? "min-h-11 rounded-full bg-emerald-deep px-4 py-2 text-sm font-semibold text-white"
+                          : "min-h-11 rounded-full border border-border-sage bg-sage px-4 py-2 text-sm font-semibold text-emerald-deep hover:bg-cream"
+                      }
+                    >
                       {SAFE_PLEDGE_LABEL_PRESETS[key]}
-                    </option>
+                    </ActionButton>
                   ))}
-                </select>
+                </div>
               </div>
               <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-[1.7] text-slate-800">
                 <input
@@ -269,10 +295,13 @@ export function PledgeClient({
             disabled={
               (isChild && !guardianConfirmed) || (turnstileSiteKey !== null && !turnstileToken)
             }
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
+            className={buttonClass("primary", "w-full text-base")}
           >
-            অঙ্গীকার করুন
+            ৪০ দিনের অঙ্গীকার করুন →
           </ActionButton>
+          <p className="text-center text-sm text-text-muted">
+            অ্যালার্মটা আজ রাতেই দিয়ে রাখুন — ফজর আপনার জন্য অপেক্ষা করবে না, কিন্তু রহমত অপেক্ষা করে।
+          </p>
         </form>
 
         <div className="space-y-4">
@@ -280,7 +309,7 @@ export function PledgeClient({
             <>
               <StatusState
                 variant="success"
-                title="আলহামদুলিল্লাহ, অঙ্গীকার জমা হয়েছে"
+                title="মাশাআল্লাহ! অঙ্গীকার জমা হয়েছে"
                 description={
                   result.serialLabel
                     ? result.isPreviewSerial
@@ -289,10 +318,7 @@ export function PledgeClient({
                     : "শিশুদের সিরিয়াল প্রকাশ্যে শেয়ার করা হয় না।"
                 }
               />
-              <PendingLink
-                href="/my"
-                className="min-h-11 w-full rounded-xl border border-emerald-200 bg-white px-5 py-2.5 font-semibold text-emerald-900 no-underline hover:bg-emerald-50"
-              >
+              <PendingLink href="/my" className={buttonClass("gold", "w-full")}>
                 আমার অগ্রগতি দেখুন
               </PendingLink>
               {result.serialLabel ? (
@@ -309,19 +335,66 @@ export function PledgeClient({
                       canvasRef.current &&
                       downloadCanvas(canvasRef.current, "rijalul-fajr-pledge-card.png")
                     }
-                    className="min-h-11 w-full rounded-xl bg-amber-600 px-5 py-2.5 font-semibold text-white hover:bg-amber-700"
+                    className={buttonClass("primary", "w-full")}
                   >
                     কার্ড ডাউনলোড করুন (PNG)
+                  </ActionButton>
+                  <ActionButton
+                    onClick={() => {
+                      const text =
+                        "আলহামদুলিল্লাহ, আমি ৪০ দিনের ফজর অঙ্গীকার করেছি। আপনিও আসুন — রিজালুল ফজর";
+                      if (navigator.share) {
+                        void navigator.share({ title: "রিজালুল ফজর", text }).catch(() => undefined);
+                      } else {
+                        void navigator.clipboard?.writeText(text).catch(() => undefined);
+                      }
+                    }}
+                    className={buttonClass("secondary", "w-full")}
+                  >
+                    আপনজনকে আমন্ত্রণ জানান
                   </ActionButton>
                 </>
               ) : null}
             </>
           ) : (
-            <StatusState
-              variant="empty"
-              title="কার্ড এখনো তৈরি হয়নি"
-              description="অঙ্গীকার জমা দিলে এখানে সিরিয়ালসহ কার্ড দেখা যাবে।"
-            />
+            <Card tone="cream" className="border-2 !border-gold">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-lg font-bold text-emerald-deep">রিজালুল ফজর</p>
+                  <p className="text-sm text-text-muted">
+                    {isChild
+                      ? "শিশু সুরক্ষা মোড — সিরিয়াল গোপনীয়"
+                      : "অঙ্গীকারের পর সিরিয়ালসহ কার্ড পাবেন"}
+                  </p>
+                </div>
+                <Badge kind="gold">৪০ দিনের অঙ্গীকার</Badge>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-3 rounded-card border border-border-sage bg-white p-4 text-center">
+                <div>
+                  <p className="text-xs text-text-muted">লেবেল</p>
+                  <p className="font-semibold text-emerald-deep">
+                    {isChild ? "গোপনীয়" : cardLabel}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-text-muted">এলাকা</p>
+                  <p className="font-semibold text-ink">
+                    {isChild ? "গোপনীয়" : districtNameBn(districtCode)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-text-muted">অগ্রগতি</p>
+                  <p className="font-semibold text-emerald-deep">
+                    {toBanglaDigits(0)} / {toBanglaDigits(40)} দিন
+                  </p>
+                </div>
+              </div>
+              <p className="mt-4 text-sm leading-[1.8] text-text-muted">
+                {isChild
+                  ? "শিশুর সিরিয়াল, লেবেল ও এলাকা কখনো প্রকাশ বা সংরক্ষণ করা হয় না — এই কার্ড শুধু অভিভাবকের মনের শান্তির জন্য।"
+                  : "কার্ডটা ফোনের ওয়ালপেপার করে রাখুন; ঘুম ভাঙলেই মনে পড়বে, কেন জেগেছিলেন।"}
+              </p>
+            </Card>
           )}
         </div>
       </div>

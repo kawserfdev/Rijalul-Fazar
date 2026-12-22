@@ -19,6 +19,8 @@ import {
   type DevicePledge,
 } from "@/lib/device-dashboard";
 import { drawPledgeCard, PLEDGE_CARD_H, PLEDGE_CARD_W } from "@/lib/pledge-card";
+import { Badge, buttonClass } from "@/components/ui/design";
+import { CERT_H, CERT_W, certificateEligibility, drawCertificate } from "@/lib/certificate";
 import type { ParticipantGroup } from "@/types/database";
 
 const GROUP_LABELS: Record<ParticipantGroup, string> = {
@@ -29,7 +31,8 @@ const GROUP_LABELS: Record<ParticipantGroup, string> = {
   guardian: "অভিভাবক",
 };
 
-const cardClass = "space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6";
+const cardClass =
+  "space-y-4 rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6";
 
 /**
  * User dashboard phase 1: device-local only, no login. Reads the pledge
@@ -67,6 +70,7 @@ function serverSnapshot(): DeviceSnapshot | null {
 
 export function MyClient({ account = null }: { account?: AccountDashboard | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const certCanvasRef = useRef<HTMLCanvasElement>(null);
   // Null during SSR/first paint (loading state), then device-local data.
   const snapshot = useSyncExternalStore(subscribeToDeviceData, readDeviceSnapshot, serverSnapshot);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -118,10 +122,13 @@ export function MyClient({ account = null }: { account?: AccountDashboard | null
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">আমার অগ্রগতি</h1>
-        <p className="leading-[1.7] text-slate-700">
-          এই device-এ সংরক্ষিত তথ্য থেকে আপনার ৪০ দিনের অঙ্গীকারের অগ্রগতি। Login করে account-এর সঙ্গে
-          যুক্ত করলে অন্য device-এও একই অগ্রগতি দেখা যাবে।
+        <Badge kind="gold">প্রতিটি ভোর, পরকালের দিকে এক ধাপ</Badge>
+        <h1 className="text-3xl font-bold leading-snug text-emerald-deep sm:text-4xl">
+          আমার অগ্রগতি
+        </h1>
+        <p className="max-w-2xl leading-[1.8] text-text-muted">
+          আজও জেগেছেন? আলহামদুলিল্লাহ। এই device-এ সংরক্ষিত তথ্য থেকে আপনার ৪০ দিনের অঙ্গীকারের অগ্রগতি —
+          Login করে account-এর সঙ্গে যুক্ত করলে অন্য device-এও একই অগ্রগতি দেখা যাবে।
         </p>
       </div>
 
@@ -268,6 +275,77 @@ export function MyClient({ account = null }: { account?: AccountDashboard | null
                     : ` · বাকি ${toBanglaDigits(progress.remainingDays)} দিন`}
                 </p>
               </div>
+
+              <div className="space-y-2">
+                <p className="font-semibold text-emerald-deep">৪০ দিনের অভ্যাস ট্র্যাকার</p>
+                <div
+                  className="grid grid-cols-8 gap-1.5 sm:grid-cols-10"
+                  aria-label={`৪০ দিনের মধ্যে ${toBanglaDigits(progress.dayNumber)} দিন পার হয়েছে`}
+                >
+                  {Array.from({ length: progress.totalDays }, (_, i) => (
+                    <span
+                      key={i}
+                      className={
+                        i < progress.dayNumber
+                          ? "flex min-h-8 items-center justify-center rounded-full bg-emerald-deep text-xs font-semibold text-white"
+                          : "flex min-h-8 items-center justify-center rounded-full bg-sage text-xs font-semibold text-text-muted"
+                      }
+                    >
+                      {toBanglaDigits(i + 1)}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-sm leading-[1.8] text-text-muted">
+                  {progress.isComplete
+                    ? "৪০ দিন পূর্ণ! এবার আপনজনদেরও এই আলোর পথে ডাকুন।"
+                    : "একদিন মিস হলে মন খারাপ নয় — পরের ভোরটাই নতুন সুযোগ, ইনশাআল্লাহ।"}
+                </p>
+              </div>
+
+              {certificateEligibility({ isChild, isComplete: progress.isComplete }) !== "none" ? (
+                <div className="space-y-3 rounded-card border-2 border-gold bg-cream p-4">
+                  <p className="font-bold text-emerald-deep">
+                    {progress.isComplete
+                      ? "আলহামদুলিল্লাহ! আপনি ৪০ দিনের ফজর অঙ্গীকার সম্পন্ন করেছেন!"
+                      : "সম্মাননা সনদ আপনার জন্য অপেক্ষা করছে"}
+                  </p>
+                  <p className="text-sm leading-[1.8] text-text-muted">
+                    {progress.isComplete
+                      ? "সনদটি ডাউনলোড করে রাখুন, আর দোয়া করুন যেন এই অভ্যাস সারাজীবন থাকে।"
+                      : `আর ${toBanglaDigits(progress.remainingDays)} দিন বাকি। এখন শুধু প্রিভিউ দেখা যাবে — সনদে স্পষ্ট লেখা থাকবে এটি প্রিভিউ, সম্পন্ন নয়।`}
+                  </p>
+                  <canvas
+                    ref={certCanvasRef}
+                    width={CERT_W}
+                    height={CERT_H}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+                  <ActionButton
+                    onClick={() => {
+                      if (!certCanvasRef.current) return;
+                      drawCertificate(certCanvasRef.current, {
+                        label: pledge.label ?? GROUP_LABELS[pledge.participantGroup],
+                        serialLabel: pledge.serialLabel,
+                        startDate: pledge.startDate,
+                        endDate: progress.endDate,
+                        isPreview: !progress.isComplete,
+                      });
+                      downloadCanvas(
+                        certCanvasRef.current,
+                        progress.isComplete
+                          ? "rijalul-fajr-certificate.png"
+                          : "rijalul-fajr-certificate-preview.png"
+                      );
+                    }}
+                    className={buttonClass(progress.isComplete ? "gold" : "secondary", "w-full")}
+                  >
+                    {progress.isComplete
+                      ? "সনদ ডাউনলোড করুন (PNG)"
+                      : "সনদের প্রিভিউ ডাউনলোড করুন (এখনো সম্পন্ন নয়)"}
+                  </ActionButton>
+                </div>
+              ) : null}
 
               {pledge.serialLabel ? (
                 <div className="space-y-4">
