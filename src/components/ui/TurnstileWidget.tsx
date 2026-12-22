@@ -100,23 +100,31 @@ export function TurnstileWidget({
         if (cancelled || !containerRef.current || !window.turnstile || widgetIdRef.current) {
           return;
         }
-        widgetIdRef.current = window.turnstile.render(containerRef.current, {
-          sitekey: siteKey,
-          language: "bn",
-          theme: "light",
-          size: "flexible",
-          callback: (token) => {
-            setStatus("ready");
-            onTokenRef.current(token);
-          },
-          "expired-callback": () => {
-            onTokenRef.current(null);
-          },
-          "error-callback": () => {
+        try {
+          widgetIdRef.current = window.turnstile.render(containerRef.current, {
+            sitekey: siteKey,
+            language: "bn",
+            theme: "light",
+            size: "flexible",
+            callback: (token) => {
+              setStatus("ready");
+              onTokenRef.current(token);
+            },
+            "expired-callback": () => {
+              onTokenRef.current(null);
+            },
+            "error-callback": () => {
+              onTokenRef.current(null);
+              setStatus("error");
+            },
+          });
+        } catch {
+          if (!cancelled) {
             onTokenRef.current(null);
             setStatus("error");
-          },
-        });
+          }
+          return;
+        }
         setStatus("ready");
       })
       .catch(() => {
