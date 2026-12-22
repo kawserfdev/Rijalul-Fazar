@@ -30,14 +30,90 @@
   --color-warning-ink: #9b1c1c;
   --color-warning-border: #f8b4b4;
 
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
   --radius-card: 16px;
   --radius-button: 12px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section-sm: 32px;
+  --spacing-section-lg: 48px;
+  --spacing-page-margin: 24px;
+
+  --font-display: var(--font-hind-siliguri), "Hind Siliguri", sans-serif;
+  --font-headline: var(--font-hind-siliguri), "Hind Siliguri", sans-serif;
+  --font-title: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-body: var(--font-hind-siliguri), "Hind Siliguri", sans-serif;
+  --font-label: var(--font-hind-siliguri), "Hind Siliguri", sans-serif;
+  --font-mono: var(--font-plus-jakarta), "Plus Jakarta Sans", monospace;
+
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 52px;
+  --text-display-lg--letter-spacing: -0.25px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.2px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 38px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-lg-mobile: 22px;
+  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile--font-weight: 700;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--font-weight: 600;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 24px;
+  --text-title-sm--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 22px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.1px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-id: 12px;
+  --text-mono-id--line-height: 16px;
+  --text-mono-id--letter-spacing: 0.3px;
+  --text-mono-id--font-weight: 600;
 
   --shadow-card: 0 4px 20px rgba(11, 83, 44, 0.06);
 
   --font-sans:
     var(--font-hind-siliguri), "Hind Siliguri", var(--font-noto-sans-bengali), "Noto Sans Bengali",
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Material Symbols, exactly as the Stitch HTML loads it. */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  vertical-align: middle;
+  overflow: hidden;
+  box-sizing: content-box;
+  -webkit-font-smoothing: antialiased;
 }
 
 @layer base {
