@@ -121,6 +121,19 @@ export const verifiedAttendanceSchema = z
 
 export type VerifiedAttendanceInput = z.infer<typeof verifiedAttendanceSchema>;
 
+/**
+ * Verified attendance may be confirmed for today or corrected within
+ * the last 7 days (Asia/Dhaka), never for a future date.
+ */
+export function isConfirmablePrayerDate(prayerDate: string, todayIso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prayerDate)) return false;
+  const date = new Date(`${prayerDate}T00:00:00Z`).getTime();
+  const today = new Date(`${todayIso}T00:00:00Z`).getTime();
+  if (Number.isNaN(date) || Number.isNaN(today)) return false;
+  const diffDays = Math.round((today - date) / 86400000);
+  return diffDays >= 0 && diffDays <= 7;
+}
+
 export interface VerifiedAttendanceRow {
   mosque_id: string;
   prayer_date: string;

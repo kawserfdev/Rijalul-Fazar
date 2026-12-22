@@ -7,6 +7,8 @@ import { getMosqueAdminAuthState } from "@/lib/mosque-admin/auth.server";
 import { fetchOwnMosques, updateOwnMosqueInfo } from "@/lib/mosque-admin/data.server";
 import { canAccessMosque } from "@/lib/mosque-admin/access";
 import {
+  dhakaTodayIso,
+  isConfirmablePrayerDate,
   PARTICIPANT_GROUPS,
   parseMosqueQrCode,
   verifiedAttendanceSchema,
@@ -63,7 +65,11 @@ export async function recordVerifiedAttendanceAction(formData: FormData) {
   });
 
   let notice = "verified-invalid";
-  if (parsed.success && canAccessMosque(mosqueId, auth.mosqueIds)) {
+  if (
+    parsed.success &&
+    canAccessMosque(mosqueId, auth.mosqueIds) &&
+    isConfirmablePrayerDate(parsed.data.prayerDate, dhakaTodayIso())
+  ) {
     const own = await fetchOwnMosques([mosqueId]);
     const mosque = own.find((row) => row.id === mosqueId);
     const codeSlug = parseMosqueQrCode(parsed.data.code);

@@ -7,6 +7,7 @@ import {
   filterDueAnnouncements,
   isAnnouncementDue,
   isCampaignDue,
+  isConfirmablePrayerDate,
   isoToDhakaLocal,
   parseMosqueQrCode,
   shapeVerifiedAttendance,
@@ -110,6 +111,16 @@ describe("verified attendance separation", () => {
         counts: { ...base.counts, child_with_guardian: 10001 },
       }).success
     ).toBe(false);
+  });
+});
+
+describe("verified attendance date window", () => {
+  it("allows today and the last 7 days, never the future", () => {
+    expect(isConfirmablePrayerDate("2026-12-22", "2026-12-22")).toBe(true);
+    expect(isConfirmablePrayerDate("2026-12-15", "2026-12-22")).toBe(true);
+    expect(isConfirmablePrayerDate("2026-12-14", "2026-12-22")).toBe(false);
+    expect(isConfirmablePrayerDate("2026-12-23", "2026-12-22")).toBe(false);
+    expect(isConfirmablePrayerDate("22-12-2026", "2026-12-22")).toBe(false);
   });
 });
 
