@@ -17,6 +17,8 @@ import { nextModerationStatus } from "@/lib/admin/shaping";
 import { addMosqueAdmin, removeMosqueAdmin } from "@/lib/mosque-admin/data.server";
 import type { ModerationStatus } from "@/types/database";
 import { validateCampaignInput, validateSponsorInput } from "@/lib/admin/phase2";
+import { decideModerationItem } from "@/lib/moderation-inbox.server";
+import { isModerationDecision, isModerationTable } from "@/lib/moderation-inbox";
 import {
   createSponsor,
   deleteSponsor,
@@ -196,4 +198,17 @@ export async function deleteSponsorAction(formData: FormData) {
   }
   revalidatePath("/admin");
   revalidatePath("/sponsors");
+}
+
+export async function decideModerationAction(formData: FormData) {
+  const email = await requireAdmin();
+  const table = String(formData.get("table") ?? "");
+  const id = String(formData.get("id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (isModerationTable(table) && id && isModerationDecision(decision)) {
+    if (await decideModerationItem(table, id, decision)) {
+      await writeAuditLog(email, `moderation.${decision}`, table, id);
+    }
+  }
+  revalidatePath("/admin");
 }
