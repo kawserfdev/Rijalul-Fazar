@@ -34,6 +34,7 @@ export async function GET() {
           : "ফজরের পথিক",
         districtCode: row.district_code,
         startDate: row.start_date,
+        participantGroup: row.participant_group,
       }));
     return jsonOk({ mode, entries });
   } catch {

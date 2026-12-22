@@ -30,7 +30,7 @@ export async function GET() {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
       .from("public_mosques")
-      .select("id, name_bn, district_code, upazila_code, area_label_bn")
+      .select("id, slug, name_bn, district_code, upazila_code, area_label_bn")
       .eq("verification_status", "verified")
       .order("name_bn", { ascending: true })
       .limit(200);
@@ -41,6 +41,7 @@ export async function GET() {
       mode,
       mosques: (data ?? []).map((row) => ({
         id: row.id,
+        slug: row.slug,
         nameBn: row.name_bn,
         districtCode: row.district_code,
         upazilaCode: row.upazila_code,
