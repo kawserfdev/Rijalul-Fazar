@@ -1,4 +1,4 @@
-import { COLORS, drawWrappedText, font } from "@/lib/canvas";
+import { drawWrappedText, font } from "@/lib/canvas";
 import { formatDateBn } from "@/lib/date";
 import { districtNameBn } from "@/lib/districts";
 
@@ -19,15 +19,15 @@ export function drawPledgeCard(
   if (!ctx) {
     return;
   }
-  ctx.fillStyle = COLORS.deep;
+  ctx.fillStyle = "#0b532c";
   ctx.fillRect(0, 0, PLEDGE_CARD_W, PLEDGE_CARD_H);
-  ctx.fillStyle = COLORS.amber;
+  ctx.fillStyle = "#d4af37";
   ctx.fillRect(0, 0, PLEDGE_CARD_W, 18);
   ctx.fillRect(0, PLEDGE_CARD_H - 18, PLEDGE_CARD_W, 18);
 
   const cx = PLEDGE_CARD_W / 2;
   ctx.textAlign = "center";
-  ctx.fillStyle = COLORS.amberSoft;
+  ctx.fillStyle = "#e6b800";
   ctx.font = font(600, 52);
   ctx.fillText("রিজালুল ফজর", cx, 240);
 
@@ -36,7 +36,7 @@ export function drawPledgeCard(
   let y = drawWrappedText(ctx, "৪০ দিনের ফজর অঙ্গীকার", cx, 420, 920, 120);
 
   ctx.font = font(600, 64);
-  ctx.fillStyle = COLORS.amberSoft;
+  ctx.fillStyle = "#e6b800";
   y = drawWrappedText(ctx, args.label, cx, y + 60, 920, 88);
 
   ctx.font = font(500, 52);
@@ -46,7 +46,7 @@ export function drawPledgeCard(
     ctx.fillText(`শুরু: ${formatDateBn(args.startDate)}`, cx, y + 150);
   }
 
-  ctx.fillStyle = COLORS.teal;
+  ctx.fillStyle = "#13753e";
   ctx.beginPath();
   ctx.roundRect(90, 1180, PLEDGE_CARD_W - 180, 220, 32);
   ctx.fill();
@@ -55,9 +55,9 @@ export function drawPledgeCard(
   ctx.fillText(args.serialLabel, cx, 1320);
 
   ctx.font = font(600, 44);
-  ctx.fillText("ছোট শিশুদের অভিভাবকের সঙ্গে আনুন", cx, PLEDGE_CARD_H - 260);
-  ctx.fillText("এশার পরপরই ঘুমানোর অভ্যাস গড়ুন", cx, PLEDGE_CARD_H - 190);
-  ctx.fillStyle = COLORS.amberSoft;
+  ctx.fillText("বাবা-মা ও আপনজনদেরও ডেকে তুলুন", cx, PLEDGE_CARD_H - 260);
+  ctx.fillText("ইশার পরপরই ঘুমান — ভোরটা হোক আলোর", cx, PLEDGE_CARD_H - 190);
+  ctx.fillStyle = "#e6b800";
   ctx.font = font(500, 38);
   ctx.fillText("বিনামূল্যে · অরাজনৈতিক · গোপনীয়তা-সচেতন", cx, PLEDGE_CARD_H - 110);
 }
