@@ -1,5 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/app/my/actions", () => ({
+  linkPledgeAction: vi.fn(async () => undefined),
+  recordCheckinAction: vi.fn(async () => undefined),
+  logoutAction: vi.fn(async () => undefined),
+}));
 import { MyClient } from "@/app/my/MyClient";
 import {
   loadDevicePledge,
