@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Bengali } from "next/font/google";
+import { Hind_Siliguri, Noto_Sans_Bengali } from "next/font/google";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { getSessionUser } from "@/lib/user-account.server";
 import "./globals.css";
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind-siliguri",
+  display: "swap",
+});
 
 const notoSansBengali = Noto_Sans_Bengali({
   subsets: ["bengali", "latin"],
@@ -29,8 +36,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn" dir="ltr" className={notoSansBengali.variable}>
-      <body className="flex min-h-dvh flex-col bg-[#f8faf9] font-sans text-slate-900 antialiased">
+    <html lang="bn" dir="ltr" className={`${hindSiliguri.variable} ${notoSansBengali.variable}`}>
+      <body className="flex min-h-dvh flex-col bg-sage font-sans text-ink antialiased">
         <AppHeader loggedIn={Boolean(await getSessionUser())} />
         <main
           id="main-content"

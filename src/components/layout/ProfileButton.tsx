@@ -37,16 +37,17 @@ export function ProfileButton({
   }, []);
   const href = loggedIn ? "/my" : "/login";
   const label = loggedIn ? "প্রোফাইল" : "Login";
+  // Warm gold with dark ink, per the design system login CTA.
   const className =
     variant === "hero"
-      ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-emerald-800 bg-emerald-50 px-5 py-2.5 text-sm font-semibold text-emerald-900 no-underline transition-colors hover:bg-emerald-100"
-      : "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-emerald-800 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900";
+      ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-button border border-border-sage bg-white px-5 py-2.5 text-sm font-semibold text-emerald-deep no-underline transition-colors hover:bg-sage"
+      : "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-button bg-gold px-4 py-2 text-sm font-bold text-ink no-underline transition-colors hover:bg-gold-highlight";
   return (
     <PendingLink href={href} className={className}>
       <span
         aria-hidden="true"
         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-          variant === "hero" ? "bg-emerald-800 text-white" : "bg-white/20 text-white"
+          variant === "hero" ? "bg-emerald-deep text-white" : "bg-ink/10 text-ink"
         }`}
       >
         <svg
