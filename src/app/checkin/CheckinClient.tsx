@@ -9,6 +9,7 @@ import { getOrCreateClientToken } from "@/lib/client-token";
 import { recordDeviceCheckin } from "@/lib/device-dashboard";
 import { formatDateBn, toBanglaDigits } from "@/lib/date";
 import { Badge, buttonClass, Card } from "@/components/ui/design";
+import { Icon } from "@/components/ui/Icon";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
 import { QR_NOT_VERIFIED_BN } from "@/lib/phase3";
 import type { QrMosque } from "@/lib/phase3.server";
@@ -21,8 +22,8 @@ type DistrictTotal = {
 };
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
-const labelClass = "block text-sm font-semibold text-slate-950";
+  "min-h-11 w-full rounded-md border border-border-sage bg-white px-4 py-2 focus:border-emerald-hover focus:outline-none";
+const labelClass = "block text-sm font-semibold text-ink";
 
 export function CheckinClient({
   initialMode,
@@ -147,105 +148,50 @@ export function CheckinClient({
   const maxTotal = Math.max(1, ...totals.map((entry) => entry.selfReportedCount));
   const totalByCode = new Map(totals.map((entry) => [entry.districtCode, entry]));
 
+  const selectedEntry = selectedDistrict ? totalByCode.get(selectedDistrict) : undefined;
+
   return (
     <div className="space-y-8">
+      {/* 2._live_fajr_map: title + subtitle + suppression banner */}
       <div className="space-y-3">
-        <Badge kind="gold">লাইভ ফজর ম্যাপ</Badge>
-        <h1 className="text-3xl font-bold leading-snug text-emerald-deep sm:text-4xl">
+        <Badge kind="gold">
+          <Icon name="map" size={16} filled /> লাইভ ফজর ম্যাপ
+        </Badge>
+        <h1 className="flex items-center gap-3 text-headline-lg-mobile text-emerald-deep sm:text-display-lg-mobile">
+          <Icon name="mosque" size={36} className="text-emerald-deep" filled />
           আজকের ফজর চেক-ইন
         </h1>
-        <p className="max-w-2xl leading-[1.8] text-text-muted">
-          সারাদেশের পাড়া-মহল্লায় কে কে ভোরে জেগেছে, তারই একটা সৎ ছবি। এটি স্ব-প্রতিবেদিত অংশগ্রহণ —
-          যাচাইকৃত মসজিদ হাজিরা নয়। ব্যক্তিগত র‍্যাংকিং নেই, শুধু জেলাভিত্তিক সম্মিলিত সংখ্যা। ছোট সংখ্যা
-          গোপনীয়তার জন্য লুকানো থাকে।
+        <p className="max-w-2xl text-body-lg leading-[1.8] text-text-muted">
+          সারাদেশের জেলা ও উপজেলাভিত্তিক ফজরের অংশগ্রহণের সৎ ছবি। এটি স্ব-প্রতিবেদিত অংশগ্রহণ — যাচাইকৃত
+          মসজিদ হাজিরা নয়। ব্যক্তিগত র‍্যাংকিং নেই, শুধু জেলাভিত্তিক সম্মিলিত সংখ্যা।
+        </p>
+        <p className="flex items-center gap-2 rounded-card border border-border-sage bg-cream px-4 py-3 text-sm font-semibold text-ink">
+          <Icon name="verified_user" size={20} className="shrink-0 text-emerald-deep" filled />
+          তথ্য দেখাতে ন্যূনতম সংখ্যা প্রয়োজন — ছোট সংখ্যা গোপনীয়তার জন্য লুকানো থাকে (Threshold
+          Suppression)।
         </p>
       </div>
 
       {mode === "demo" ? <DemoModeNote /> : null}
 
-      {qrMosque ? (
-        <StatusState
-          variant="success"
-          title={`${qrMosque.nameBn} — QR থেকে এসেছেন`}
-          description={`জেলা ও উপজেলা আগে থেকে বসানো আছে। ${QR_NOT_VERIFIED_BN}`}
-        />
-      ) : null}
-
-      <form
+      {/* District participation map card */}
+      <section
+        aria-labelledby="district-totals-heading"
         className="space-y-4 rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="district" className={labelClass}>
-              জেলা
-            </label>
-            <select
-              id="district"
-              className={inputClass}
-              value={districtCode}
-              onChange={(event) => setDistrictCode(event.target.value)}
-            >
-              {DISTRICTS.map((district) => (
-                <option key={district.code} value={district.code}>
-                  {district.nameBn}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="upazila" className={labelClass}>
-              উপজেলা কোড *
-            </label>
-            <input
-              id="upazila"
-              required
-              className={inputClass}
-              value={upazilaCode}
-              maxLength={60}
-              pattern="[A-Za-z0-9_-]{2,60}"
-              placeholder="যেমন: mirpur"
-              onChange={(event) => setUpazilaCode(event.target.value)}
-            />
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="district-totals-heading"
+            className="flex items-center gap-2 text-headline-md text-emerald-deep"
+          >
+            <Icon name="map" size={24} className="text-emerald-deep" filled />
+            বাংলাদেশ জেলাভিত্তিক অংশগ্রহণ
+          </h2>
+          <Badge kind="verified">
+            <Icon name="location_on" size={14} />
+            {toBanglaDigits(DISTRICTS.length)} জেলা
+          </Badge>
         </div>
-
-        {message ? (
-          <>
-            <StatusState variant="success" title="চেক-ইন সম্পন্ন" description={message} />
-            <PendingLink
-              href="/my"
-              className="min-h-11 w-full rounded-xl border border-emerald-200 bg-white px-5 py-2.5 font-semibold text-emerald-900 no-underline hover:bg-emerald-50"
-            >
-              আমার অগ্রগতি দেখুন
-            </PendingLink>
-          </>
-        ) : null}
-        {error ? <StatusState variant="error" title="সমস্যা হয়েছে" description={error} /> : null}
-
-        <TurnstileWidget
-          siteKey={turnstileSiteKey}
-          onToken={setTurnstileToken}
-          resetSignal={turnstileReset}
-        />
-
-        <ActionButton
-          type="submit"
-          pending={submitting}
-          disabled={!upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)}
-          className={buttonClass("primary", "w-full")}
-        >
-          আমি ফজরে জেগেছি
-        </ActionButton>
-      </form>
-
-      <section aria-labelledby="district-totals-heading" className="space-y-4">
-        <h2 id="district-totals-heading" className="text-lg font-bold text-slate-950 sm:text-xl">
-          আজ জেলাভিত্তিক অংশগ্রহণ
-        </h2>
         {loading ? (
           <StatusState
             variant="loading"
@@ -260,23 +206,6 @@ export function CheckinClient({
           />
         ) : (
           <>
-            <ol className="space-y-2">
-              {totals.slice(0, 10).map((entry) => (
-                <li
-                  key={entry.districtCode}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
-                >
-                  <span className="font-semibold text-slate-900">
-                    {districtNameBn(entry.districtCode)}
-                  </span>
-                  <span className="text-sm text-slate-700">
-                    {entry.suppressed
-                      ? "কিছু অংশগ্রহণ (সংখ্যা গোপন)"
-                      : `${toBanglaDigits(entry.selfReportedCount)} জন`}
-                  </span>
-                </li>
-              ))}
-            </ol>
             <div
               className="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
               aria-label="৬৪ জেলার অংশগ্রহণের চিত্র (ভৌগোলিক মানচিত্র নয়)"
@@ -293,10 +222,10 @@ export function CheckinClient({
                       setSelectedDistrict(district.code);
                       setDistrictCode(district.code);
                     }}
-                    className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-[11px] leading-tight font-medium ${selectedDistrict === district.code ? "ring-2 ring-gold" : ""}`}
+                    className={`flex min-h-11 items-center justify-center rounded-md px-1 text-center text-[11px] leading-tight font-medium ${selectedDistrict === district.code ? "ring-2 ring-gold" : ""}`}
                   >
                     <span
-                      className="flex min-h-11 w-full items-center justify-center rounded-lg px-1"
+                      className="flex min-h-11 w-full items-center justify-center rounded-md px-1"
                       style={{
                         backgroundColor: count === 0 ? "#f0f7f2" : `rgba(11, 83, 44, ${intensity})`,
                         color: count === 0 ? "#5a6b60" : "#ffffff",
@@ -308,36 +237,219 @@ export function CheckinClient({
                 );
               })}
             </div>
-            <p className="text-xs leading-[1.7] text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-sm bg-emerald-deep" /> বেশি অংশগ্রহণ
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-sm bg-sage ring-1 ring-border-sage" /> এখনো নেই
+              </span>
+              <span className="flex items-center gap-1">
+                <Icon name="lock" size={14} /> ছোট এলাকা অপ্রকাশিত (গোপনীয়তা)
+              </span>
+            </div>
+            <p className="text-xs leading-[1.7] text-text-muted">
               উপরের চিত্রটি জেলার তালিকার প্রতীকী রূপ, ভৌগোলিক মানচিত্র নয়। জেলায় চাপ দিলে বিবরণ দেখা
               যাবে।
             </p>
+
+            {/* 2.2_area_detail_drawer: selected area summary */}
             {selectedDistrict ? (
-              <Card tone="cream" className="space-y-2">
-                <h3 className="font-bold text-emerald-deep">
-                  {districtNameBn(selectedDistrict)} জেলা — আজকের চিত্র
-                </h3>
+              <div className="space-y-4 rounded-card border border-gold bg-cream p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-text-muted">
+                      <Icon name="pin_drop" size={14} /> নির্বাচিত এলাকা
+                    </p>
+                    <h3 className="flex items-center gap-2 text-headline-md text-emerald-deep">
+                      <Icon name="location_on" size={24} className="text-emerald-deep" filled />
+                      {districtNameBn(selectedDistrict)} জেলা — আজকের চিত্র
+                    </h3>
+                  </div>
+                  <ActionButton
+                    onClick={() => setSelectedDistrict(null)}
+                    aria-label="এলাকার বিবরণ বন্ধ করুন"
+                    className={buttonClass("quiet")}
+                  >
+                    <Icon name="close" size={20} />
+                  </ActionButton>
+                </div>
+                <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <Icon name="monitoring" size={18} className="text-emerald-deep" />
+                  আজকের সামগ্রিক সারসংক্ষেপ
+                </h4>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-card border border-border-sage bg-white p-4">
+                    <p className="flex items-center gap-1.5 text-sm text-text-muted">
+                      <Icon name="how_to_reg" size={18} className="text-emerald-deep" />
+                      স্বতঃস্ফূর্ত চেক-ইন (Self-reported)
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-emerald-deep">
+                      {!selectedEntry || selectedEntry.selfReportedCount === 0
+                        ? "আজ এখনো চেক-ইন আসেনি"
+                        : selectedEntry.suppressed
+                          ? "কিছু অংশগ্রহণ (সংখ্যা গোপন)"
+                          : `${toBanglaDigits(selectedEntry.selfReportedCount)} জন`}
+                    </p>
+                    <Badge kind="pending">
+                      <Icon name="edit_note" size={14} /> স্ব-প্রতিবেদিত
+                    </Badge>
+                  </div>
+                  <div className="rounded-card border border-border-sage bg-white p-4">
+                    <p className="flex items-center gap-1.5 text-sm text-text-muted">
+                      <Icon name="mosque" size={18} className="text-emerald-deep" />
+                      যাচাইকৃত মসজিদ উপস্থিতি (Verified)
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-ink">শীঘ্রই আসছে</p>
+                    <Badge kind="unverified">
+                      <Icon name="schedule" size={14} /> আগামী ধাপ
+                    </Badge>
+                  </div>
+                </div>
                 <p className="text-sm leading-[1.8] text-text-muted">
-                  {(() => {
-                    const e = totalByCode.get(selectedDistrict);
-                    return !e || e.selfReportedCount === 0
-                      ? "আজ এখনো এখান থেকে চেক-ইন আসেনি। প্রথমজন আপনিই হোন — পাড়ার বাকিরাও উৎসাহ পাবে, ইনশাআল্লাহ।"
-                      : e.suppressed
-                        ? "কিছু অংশগ্রহণ হয়েছে, তবে সংখ্যা ছোট বলে গোপনীয়তার জন্য প্রকাশ করা হচ্ছে না।"
-                        : `আজ স্ব-প্রতিবেদিত চেক-ইন: ${toBanglaDigits(e.selfReportedCount)} জন। মাশাআল্লাহ!`;
-                  })()}
+                  {!selectedEntry || selectedEntry.selfReportedCount === 0
+                    ? "প্রথমজন আপনিই হোন — পাড়ার বাকিরাও উৎসাহ পাবে, ইনশাআল্লাহ।"
+                    : selectedEntry.suppressed
+                      ? "কিছু অংশগ্রহণ হয়েছে, তবে সংখ্যা ছোট বলে গোপনীয়তার জন্য প্রকাশ করা হচ্ছে না।"
+                      : "মাশাআল্লাহ! এটি স্ব-প্রতিবেদিত সংখ্যা — যাচাইকৃত মসজিদ হাজিরা নয়।"}
                 </p>
-                <p className="text-sm text-text-muted">
-                  এটি স্ব-প্রতিবেদিত সংখ্যা — যাচাইকৃত মসজিদ হাজিরা নয়।
-                </p>
-              </Card>
+                <div className="flex flex-wrap gap-2">
+                  <PendingLink href="/mosques" className={buttonClass("secondary")}>
+                    <Icon name="mosque" size={18} /> মসজিদগুলো দেখুন
+                    <Icon name="arrow_forward" size={16} />
+                  </PendingLink>
+                  <ActionButton
+                    onClick={() =>
+                      document
+                        .getElementById("checkin-form")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                    className={buttonClass("primary")}
+                  >
+                    <Icon name="my_location" size={18} /> এই এলাকা থেকে চেক-ইন করুন
+                    <Icon name="arrow_forward" size={16} />
+                  </ActionButton>
+                </div>
+              </div>
             ) : null}
           </>
         )}
       </section>
 
+      {/* 2.1_check_in_modal as inline card: drill-down + self-reported confirm */}
+      <form
+        id="checkin-form"
+        className="space-y-5 rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="space-y-1">
+          <h2 className="flex items-center gap-2 text-headline-md text-emerald-deep">
+            <Icon name="location_on" size={24} className="text-emerald-deep" filled />
+            আজকের ফজর চেক-ইন (স্ব-প্রতিবেদিত)
+          </h2>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <Icon name="verified_user" size={18} className="text-emerald-deep" filled />
+            লগইন ছাড়াই নিরাপদে চেক-ইন করুন — কোনো ব্যক্তিগত নাম বা ফোন নম্বর সংরক্ষণ করা হবে না।
+          </p>
+        </div>
+
+        {qrMosque ? (
+          <StatusState
+            variant="success"
+            title={`${qrMosque.nameBn} — QR থেকে এসেছেন`}
+            description={`জেলা ও উপজেলা আগে থেকে বসানো আছে। ${QR_NOT_VERIFIED_BN}`}
+          />
+        ) : null}
+
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+          <Icon name="tune" size={18} className="text-emerald-deep" />
+          এলাকা নির্বাচন
+        </h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="district" className={`${labelClass} flex items-center gap-1.5`}>
+              <Icon name="location_on" size={18} className="text-emerald-deep" />
+              জেলা
+            </label>
+            <select
+              id="district"
+              className={inputClass}
+              value={districtCode}
+              onChange={(event) => setDistrictCode(event.target.value)}
+            >
+              {DISTRICTS.map((district) => (
+                <option key={district.code} value={district.code}>
+                  {district.nameBn}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="upazila" className={`${labelClass} flex items-center gap-1.5`}>
+              <Icon name="pin_drop" size={18} className="text-emerald-deep" />
+              উপজেলা কোড *
+            </label>
+            <input
+              id="upazila"
+              required
+              className={inputClass}
+              value={upazilaCode}
+              maxLength={60}
+              pattern="[A-Za-z0-9_-]{2,60}"
+              placeholder="যেমন: mirpur"
+              onChange={(event) => setUpazilaCode(event.target.value)}
+            />
+          </div>
+        </div>
+
+        <p className="flex items-start gap-2 rounded-card border border-border-sage bg-sage px-4 py-3 text-sm leading-[1.7] text-ink">
+          <Icon name="info" size={18} className="mt-0.5 shrink-0 text-emerald-deep" />
+          আমি নিশ্চিত করছি যে এটি স্ব-প্রতিবেদিত তথ্য। কোনো ব্যক্তিগত নাম, ফোন নম্বর বা লোকেশন হিস্ট্রি
+          সংরক্ষণ করা হবে না।
+        </p>
+
+        {message ? (
+          <>
+            <StatusState
+              variant="success"
+              title="মাশাআল্লাহ! আপনার চেক-ইন সফলভাবে যুক্ত হয়েছে"
+              description={`${message} ইবাদতে ইখলাস, অংশগ্রহণে উৎসাহ।`}
+            />
+            <PendingLink href="/my" className={buttonClass("gold", "w-full")}>
+              <Icon name="monitoring" size={20} /> আমার অগ্রগতি দেখুন
+              <Icon name="arrow_forward" size={18} />
+            </PendingLink>
+          </>
+        ) : null}
+        {error ? <StatusState variant="error" title="সমস্যা হয়েছে" description={error} /> : null}
+
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onToken={setTurnstileToken}
+          resetSignal={turnstileReset}
+        />
+
+        <ActionButton
+          type="submit"
+          pending={submitting}
+          disabled={!upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)}
+          className={buttonClass("primary", "w-full text-base")}
+        >
+          <Icon name="check" size={20} filled />
+          আমি ফজর আদায় করেছি
+        </ActionButton>
+      </form>
+
+      {/* 2.5_historical_trends: 7-day chart + daily summary list */}
       <section aria-labelledby="trends-heading" className="space-y-4">
-        <h2 id="trends-heading" className="text-lg font-bold text-emerald-deep sm:text-xl">
+        <h2
+          id="trends-heading"
+          className="flex items-center gap-2 text-headline-md text-emerald-deep"
+        >
+          <Icon name="monitoring" size={24} className="text-emerald-deep" filled />
           গত ৭ দিনের অংশগ্রহণের প্রবণতা
         </h2>
         {trends.every((d) => d.selfReportedCount === 0) ? (
@@ -347,7 +459,7 @@ export function CheckinClient({
             description="চেক-ইন জমলেই এখানে দিনভিত্তিক সম্মিলিত চিত্র দেখা যাবে। কোনো কাল্পনিক সংখ্যা নয়।"
           />
         ) : (
-          <Card className="space-y-3">
+          <Card className="space-y-5">
             <div
               className="flex h-36 items-end gap-2"
               role="img"
@@ -361,7 +473,7 @@ export function CheckinClient({
                       {day.suppressed ? "গোপন" : toBanglaDigits(day.selfReportedCount)}
                     </span>
                     <div
-                      className="w-full rounded-t-lg bg-emerald-deep"
+                      className="w-full rounded-t-md bg-emerald-deep"
                       style={{ height: `${Math.max(4, (day.selfReportedCount / max) * 96)}px` }}
                     />
                     <span className="text-center text-[11px] leading-tight text-text-muted">
@@ -371,12 +483,88 @@ export function CheckinClient({
                 );
               })}
             </div>
-            <p className="text-sm leading-[1.8] text-text-muted">
-              স্ব-প্রতিবেদিত সম্মিলিত সংখ্যা — ছোট সংখ্যা গোপনীয়তার জন্য লুকানো থাকতে পারে।
+            <div className="space-y-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Icon name="list_alt" size={18} className="text-emerald-deep" />
+                দৈনিক সারসংক্ষেপ তালিকা
+              </h3>
+              <ul className="divide-y divide-border-sage rounded-card border border-border-sage">
+                {[...trends].reverse().map((day) => (
+                  <li
+                    key={day.date}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm"
+                  >
+                    <span className="flex items-center gap-1.5 font-semibold text-ink">
+                      <Icon name="calendar_month" size={16} className="text-emerald-deep" />
+                      {formatDateBn(day.date)}
+                    </span>
+                    <span className="text-text-muted">স্ব-প্রতিবেদিত চেক-ইন</span>
+                    <span className="ml-auto flex items-center gap-2 font-semibold text-emerald-deep">
+                      {day.suppressed ? (
+                        <>
+                          <Icon name="lock" size={16} /> গোপন (ছোট সংখ্যা)
+                        </>
+                      ) : (
+                        `${toBanglaDigits(day.selfReportedCount)} জন`
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="flex items-start gap-2 text-sm leading-[1.8] text-text-muted">
+              <Icon name="shield" size={18} className="mt-0.5 shrink-0" />
+              স্ব-প্রতিবেদিত সম্মিলিত সংখ্যা — ছোট সংখ্যা গোপনীয়তার জন্য লুকানো থাকতে পারে। কোনো ব্যক্তিগত
+              ইতিহাস সংরক্ষণ করা হয় না।
             </p>
           </Card>
         )}
       </section>
+
+      {/* District participation list */}
+      {!loading && totals.length > 0 ? (
+        <section aria-labelledby="district-list-heading" className="space-y-4">
+          <h2
+            id="district-list-heading"
+            className="flex items-center gap-2 text-headline-md text-emerald-deep"
+          >
+            <Icon name="list_alt" size={24} className="text-emerald-deep" />
+            জেলাভিত্তিক অংশগ্রহণ তালিকা
+          </h2>
+          <ol className="divide-y divide-border-sage rounded-card border border-border-sage bg-white shadow-card">
+            {totals.slice(0, 10).map((entry) => (
+              <li key={entry.districtCode}>
+                <ActionButton
+                  onClick={() => {
+                    setSelectedDistrict(entry.districtCode);
+                    setDistrictCode(entry.districtCode);
+                  }}
+                  aria-label={`${districtNameBn(entry.districtCode)} জেলার বিবরণ`}
+                  className="flex min-h-11 w-full items-center !justify-start gap-2 px-4 py-3 text-left hover:bg-sage sm:px-5"
+                >
+                  <Icon name="location_on" size={18} className="shrink-0 text-emerald-deep" />
+                  <span className="font-semibold text-ink">
+                    {districtNameBn(entry.districtCode)}
+                  </span>
+                  <span className="ml-auto flex items-center gap-2 text-sm text-text-muted">
+                    {entry.suppressed ? (
+                      <>
+                        <Icon name="lock" size={16} /> কিছু অংশগ্রহণ (সংখ্যা গোপন)
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="groups" size={16} />
+                        {toBanglaDigits(entry.selfReportedCount)} জন · স্ব-প্রতিবেদিত
+                      </>
+                    )}
+                    <Icon name="chevron_right" size={18} />
+                  </span>
+                </ActionButton>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
     </div>
   );
 }

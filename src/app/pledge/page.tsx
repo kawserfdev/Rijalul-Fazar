@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingButton";
 import { PledgeClient } from "./PledgeClient";
+import { Icon } from "@/components/ui/Icon";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { getTurnstileSiteKey } from "@/lib/security/turnstile.server";
 
@@ -14,11 +15,12 @@ export default function PledgePage() {
   return (
     <div className="flex flex-col gap-6">
       <PledgeClient initialMode={getFeatureMode()} turnstileSiteKey={getTurnstileSiteKey()} />
-      <p className="text-sm leading-[1.7] text-slate-700">
+      <p className="flex flex-wrap items-center gap-1.5 rounded-card border border-border-sage bg-cream p-5 text-sm leading-[1.7] text-ink">
+        <Icon name="shield" size={20} className="shrink-0 text-emerald-deep" filled />
         শিশুর অঙ্গীকারের আগে{" "}
         <PendingLink
           href="/safety"
-          className="font-semibold text-emerald-800 hover:text-emerald-900"
+          className="font-semibold text-emerald-deep underline hover:text-emerald-hover"
         >
           অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা
         </PendingLink>{" "}

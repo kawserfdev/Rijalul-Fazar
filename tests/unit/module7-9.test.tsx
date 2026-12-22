@@ -16,9 +16,9 @@ describe("Module 7 FajrKit", () => {
     expect(screen.getByRole("heading", { name: /ফজরকিট/ })).toBeInTheDocument();
     expect(screen.getByLabelText("নোটিশের প্রিভিউ")).toBeInTheDocument();
     expect(screen.getByLabelText("ব্যানারের প্রিভিউ")).toBeInTheDocument();
-    expect(screen.getByText(/প্রিন্টিং ও ব্যবহার নির্দেশিকা/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /নোটিশ ডাউনলোড/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /ব্যানার ডাউনলোড/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/প্রিন্টিং ও ব্যবহার নির্দেশিকা/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /কাস্টম নোটিশ ডাউনলোড/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /কার্ড ডাউনলোড/ })).toBeInTheDocument();
   });
 });
 
