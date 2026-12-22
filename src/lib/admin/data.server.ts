@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { getRequiredPublicSupabaseEnv } from "@/lib/env";
 import { getSupabaseServiceRoleKey } from "@/lib/env.server";
+import { shapeSevenDayCheckins, sevenDayStartIso, type SevenDayPoint } from "@/lib/dashboard-chart";
 import {
   shapeDistrictStats,
   shapeWallModeration,
@@ -57,6 +58,8 @@ export interface AdminDashboardData {
   auditLog: AuditEntry[];
   wallRows: WallModerationRow[];
   childPledgeCount: number;
+  /** Last 7 days aggregate check-ins; self-reported/verified separate, small counts suppressed. */
+  sevenDay: SevenDayPoint[];
   stats: {
     totalPledges: number;
     todayCheckins: number;
@@ -82,6 +85,7 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
     pendingCount,
     districtPledges,
     districtCheckins,
+    sevenDayRows,
   ] = await Promise.all([
     client
       .from("mosques")
@@ -126,6 +130,12 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       .from("district_daily_stats")
       .select("district_code,self_reported_count")
       .eq("prayer_date", dhakaToday()),
+    client
+      .from("daily_checkins")
+      .select("prayer_date,verification_type")
+      .gte("prayer_date", sevenDayStartIso(dhakaToday()))
+      .lte("prayer_date", dhakaToday())
+      .limit(20000),
   ]);
   // All mosques; fajr_jamaat_time may not exist until migration applied.
   let allMosques: AdminMosque[] = [];
@@ -184,6 +194,10 @@ export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
       organizer_contact: contacts.get(row.id) ?? null,
     })),
     wallRows: shapeWallModeration((wall.data ?? []) as WallModerationRow[]),
+    sevenDay: shapeSevenDayCheckins(
+      (sevenDayRows.data ?? []) as { prayer_date: string; verification_type: string }[],
+      dhakaToday()
+    ),
     childPledgeCount: childCount.count ?? 0,
     stats: {
       totalPledges: pledgeCount.count ?? 0,

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ActionButton } from "@/components/ui/PendingButton";
+import { Icon } from "@/components/ui/Icon";
+import { buttonClass } from "@/components/ui/design";
 import { buildMosqueQrUrl, QR_NOT_VERIFIED_BN } from "@/lib/phase3";
 
 /**
@@ -51,8 +53,12 @@ export function MosqueQrCard({ mosqueNameBn, slug }: { mosqueNameBn: string; slu
   }
 
   return (
-    <div className="space-y-3 rounded-xl border bg-slate-50 p-4">
-      <p className="font-semibold text-slate-950">মসজিদ QR — {mosqueNameBn}</p>
+    <div className="space-y-3 rounded-[24px] border border-gold bg-cream p-5 text-center shadow-card">
+      <p className="flex items-center justify-center gap-2 text-lg font-bold text-emerald-deep">
+        <Icon name="qr_code_2" size={24} />
+        মসজিদ QR কোড জেনারেটর
+      </p>
+      <p className="font-semibold">{mosqueNameBn}</p>
       {dataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- generated data URL
         <img
@@ -60,27 +66,26 @@ export function MosqueQrCard({ mosqueNameBn, slug }: { mosqueNameBn: string; slu
           alt={`${mosqueNameBn} চেক-ইন QR কোড`}
           width={192}
           height={192}
-          className="h-48 w-48 rounded-lg bg-white p-2"
+          className="mx-auto h-48 w-48 rounded-card border-2 border-emerald-deep bg-white p-2"
         />
       ) : (
-        <p className="text-sm text-slate-600">QR তৈরি হচ্ছে…</p>
+        <p className="text-sm text-text-muted">QR তৈরি হচ্ছে…</p>
       )}
-      <p className="text-sm leading-[1.7] text-slate-600">{QR_NOT_VERIFIED_BN}</p>
-      <p className="text-sm break-all text-slate-500">{url}</p>
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      {copied ? <p className="text-sm text-emerald-800">লিংক কপি হয়েছে।</p> : null}
-      <div className="flex flex-wrap gap-2">
-        <ActionButton
-          onClick={download}
-          disabled={!dataUrl}
-          className="min-h-11 rounded-xl bg-emerald-700 px-4 font-semibold text-white hover:bg-emerald-800"
-        >
-          QR PNG download
+      <p className="font-mono text-xs tracking-wide text-text-muted">{slug}</p>
+      <p className="rounded-button border border-warning-border bg-warning-bg p-3 text-left text-sm leading-[1.7] text-warning-ink">
+        <span className="font-bold">সতর্কতা: </span>
+        {QR_NOT_VERIFIED_BN} মসজিদ কমিটির অনুমোদন ও তত্ত্বাবধান আবশ্যক।
+      </p>
+      <p className="text-sm break-all text-text-muted">{url}</p>
+      {error ? <p className="text-sm text-warning-ink">{error}</p> : null}
+      {copied ? <p className="text-sm text-emerald-deep">লিংক কপি হয়েছে।</p> : null}
+      <div className="flex flex-wrap justify-center gap-2">
+        <ActionButton onClick={download} disabled={!dataUrl} className={buttonClass("primary")}>
+          <Icon name="print" size={18} />
+          QR ও প্রিন্ট (PNG)
         </ActionButton>
-        <ActionButton
-          onClick={copyLink}
-          className="min-h-11 rounded-xl border border-emerald-200 bg-white px-4 font-semibold text-emerald-900 hover:bg-emerald-50"
-        >
+        <ActionButton onClick={copyLink} className={buttonClass("gold")}>
+          <Icon name="content_copy" size={18} />
           লিংক কপি করুন
         </ActionButton>
       </div>
