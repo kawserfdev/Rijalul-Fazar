@@ -4,6 +4,11 @@ import { StatusState } from "@/components/ui/StatusState";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { fetchActiveCampaign } from "@/lib/admin/phase2.server";
 
+// Campaign banner + feature mode come from the database/env at request
+// time; without this the homepage is static at build and a newly
+// activated campaign never appears until the next deploy.
+export const dynamic = "force-dynamic";
+
 const MODULES = [
   {
     title: "ফজরকিট (FajrKit)",
