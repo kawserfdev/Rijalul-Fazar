@@ -1,8 +1,10 @@
+import { ProfileButton } from "@/components/layout/ProfileButton";
 import { PendingLink } from "@/components/ui/PendingButton";
 import { SafeNoticeBanner } from "@/components/ui/SafeNoticeBanner";
 import { StatusState } from "@/components/ui/StatusState";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { fetchActiveCampaign } from "@/lib/admin/phase2.server";
+import { getSessionUser } from "@/lib/user-account.server";
 
 // Campaign banner + feature mode come from the database/env at request
 // time; without this the homepage is static at build and a newly
@@ -34,7 +36,7 @@ const MODULES = [
 
 export default async function HomePage() {
   const mode = getFeatureMode();
-  const campaign = await fetchActiveCampaign();
+  const [campaign, sessionUser] = await Promise.all([fetchActiveCampaign(), getSessionUser()]);
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-8">
@@ -63,6 +65,7 @@ export default async function HomePage() {
           >
             পোস্টার বানান
           </PendingLink>
+          <ProfileButton loggedIn={Boolean(sessionUser)} variant="hero" />
         </div>
       </section>
 

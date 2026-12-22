@@ -1,6 +1,7 @@
+import { ProfileButton } from "@/components/layout/ProfileButton";
 import { PendingLink } from "@/components/ui/PendingButton";
 
-export function AppHeader() {
+export function AppHeader({ loggedIn = false }: { loggedIn?: boolean }) {
   return (
     <header className="border-b border-emerald-100 bg-white/95 backdrop-blur">
       <a
@@ -70,12 +71,7 @@ export function AppHeader() {
           >
             আমার
           </PendingLink>
-          <PendingLink
-            href="/login"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
-          >
-            Login
-          </PendingLink>
+          <ProfileButton loggedIn={loggedIn} />
           <PendingLink
             href="/safety"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-900"
