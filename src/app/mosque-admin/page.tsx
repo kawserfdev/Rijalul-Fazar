@@ -8,6 +8,7 @@ import { fetchOwnMosques } from "@/lib/mosque-admin/data.server";
 import { fetchPhase3Aggregates } from "@/lib/phase3.server";
 import { MosqueQrCard } from "@/components/ui/MosqueQrCard";
 import { updateMosqueInfoAction } from "./actions";
+import { Badge, buttonClass } from "@/components/ui/design";
 
 export const metadata: Metadata = {
   title: "Mosque Admin | রিজালুল ফজর",
@@ -42,7 +43,12 @@ export default async function MosqueAdminPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-3xl font-bold">Mosque Admin</h1>
+        <Badge kind="verified">যাচাইকৃত আয়োজক</Badge>
+        <h1 className="mt-2 text-3xl font-bold text-emerald-deep">মসজিদ আয়োজক ড্যাশবোর্ড</h1>
+        <p className="mt-1 leading-[1.7] text-text-muted">
+          আপনার মসজিদের মানুষগুলোকে ফজরে জাগিয়ে তোলার এই দায়িত্ব আল্লাহ কবুল করুন। হিসাব সমষ্টিগত ও সৎ — QR
+          স্ক্যান যাচাইকৃত হাজিরা নয়।
+        </p>
         <p className="mt-1 text-slate-600">
           {auth.email}
           {auth.status === "super-admin" ? " · Super Admin হিসেবে সব যাচাইকৃত মসজিদ" : ""}
@@ -59,7 +65,7 @@ export default async function MosqueAdminPage() {
           <section
             key={mosque.id}
             aria-label={mosque.name_bn}
-            className="space-y-4 rounded-2xl border bg-white p-5"
+            className="space-y-4 rounded-card border border-border-sage bg-white p-5 shadow-card"
           >
             <div>
               <h2 className="text-2xl font-bold">{mosque.name_bn}</h2>
@@ -76,7 +82,7 @@ export default async function MosqueAdminPage() {
                 ["আজকের চেক-ইন, এই মসজিদ (self-reported)", mosque.stats.todayMosqueCheckins],
                 ["আজকের চেক-ইন, পুরো জেলা (self-reported)", mosque.stats.todayDistrictCheckins],
               ].map(([label, value]) => (
-                <div key={label} className="rounded-xl border bg-slate-50 p-3">
+                <div key={label} className="rounded-button border border-border-sage bg-sage p-3">
                   <p className="text-sm text-slate-600">{label}</p>
                   <p className="text-2xl font-bold">{toBanglaDigits(Number(value))}</p>
                 </div>
@@ -86,14 +92,14 @@ export default async function MosqueAdminPage() {
             <div className="flex flex-wrap gap-2">
               <PendingLink
                 href={`/fajrkit?mosque=${encodeURIComponent(mosque.name_bn)}`}
-                className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-white"
+                className={buttonClass("primary")}
               >
                 FajrKit পোস্টার ও হাজিরা খাতা
               </PendingLink>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border bg-slate-50 p-3">
+              <div className="rounded-button border border-border-sage bg-sage p-3">
                 <p className="text-sm text-slate-600">QR চেক-ইন আজ (self-reported, যাচাইকৃত নয়)</p>
                 <p className="text-2xl font-bold">
                   {phase3.qrTotal === null
@@ -101,7 +107,7 @@ export default async function MosqueAdminPage() {
                     : toBanglaDigits(qrByMosqueId.get(mosque.id)?.today ?? 0)}
                 </p>
               </div>
-              <div className="rounded-xl border bg-slate-50 p-3">
+              <div className="rounded-button border border-border-sage bg-sage p-3">
                 <p className="text-sm text-slate-600">QR চেক-ইন মোট (self-reported, যাচাইকৃত নয়)</p>
                 <p className="text-2xl font-bold">
                   {phase3.qrTotal === null

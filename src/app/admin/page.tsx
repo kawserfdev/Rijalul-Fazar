@@ -24,6 +24,9 @@ import {
   updateMosqueAction,
 } from "./actions";
 import { DISTRICTS } from "@/lib/districts";
+import { Badge, buttonClass } from "@/components/ui/design";
+import { fetchModerationInbox } from "@/lib/moderation-inbox.server";
+import { decideModerationAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Super Admin | রিজালুল ফজর",
@@ -48,22 +51,50 @@ export default async function AdminPage() {
     );
   }
 
-  const [data, verifiedMosques, campaign, sponsors, phase3] = await Promise.all([
+  const [data, verifiedMosques, campaign, sponsors, phase3, inbox] = await Promise.all([
     fetchAdminDashboard(),
     fetchVerifiedMosquesWithAdmins(),
     fetchLatestCampaign(),
     fetchSponsors(false),
     fetchPhase3Aggregates(),
+    fetchModerationInbox(),
   ]);
   const qrNameById = new Map(data.allMosques.map((m) => [m.id, m.name_bn]));
 
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-3xl font-bold">Super Admin</h1>
+        <Badge kind="gold">আমানতের দায়িত্ব</Badge>
+        <h1 className="mt-2 text-3xl font-bold text-emerald-deep">Super Admin ড্যাশবোর্ড</h1>
+        <p className="mt-1 leading-[1.7] text-text-muted">
+          সমাজের এই ছোট্ট আমানত যত্নে রাখুন — প্রতিটি সিদ্ধান্তে মানুষের উপকার আর পরকালের জবাবদিহি। হিসাব
+          সবসময় সৎ ও সমষ্টিগত।
+        </p>
         <p className="mt-1 text-slate-600">{auth.email}</p>
       </header>
 
+      <nav
+        aria-label="ড্যাশবোর্ড বিভাগ"
+        className="flex flex-wrap gap-2 rounded-card border border-border-sage bg-white p-3 shadow-card"
+      >
+        {(
+          [
+            ["#inbox", "মডারেশন ইনবক্স"],
+            ["#pending", "অপেক্ষমাণ মসজিদ"],
+            ["#mosques", "সব মসজিদ"],
+            ["#invites", "সংগঠক আমন্ত্রণ"],
+            ["#campaign", "ক্যাম্পেইন"],
+            ["#sponsors", "পৃষ্ঠপোষক"],
+            ["#qr", "QR ও জাগরণ"],
+            ["#report", "রিপোর্ট"],
+            ["#audit", "Audit log"],
+          ] as const
+        ).map(([href, label]) => (
+          <PendingLink key={href} href={href} className={buttonClass("secondary")}>
+            {label}
+          </PendingLink>
+        ))}
+      </nav>
       <section aria-label="সামগ্রিক হিসাব" className="grid gap-3 sm:grid-cols-4">
         {[
           ["মোট অঙ্গীকার", data.stats.totalPledges],
@@ -71,8 +102,11 @@ export default async function AdminPage() {
           ["যাচাইকৃত মসজিদ", data.stats.verifiedMosques],
           ["অপেক্ষমাণ মসজিদ", data.stats.pendingMosques],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border bg-white p-4">
-            <p className="text-sm text-slate-600">{label}</p>
+          <div
+            key={label}
+            className="rounded-card border border-border-sage bg-white p-4 shadow-card"
+          >
+            <p className="text-sm text-text-muted">{label}</p>
             <p className="text-3xl font-bold">{toBanglaDigits(Number(value))}</p>
           </div>
         ))}
@@ -82,7 +116,64 @@ export default async function AdminPage() {
         এখানে দেখানো হয় না।
       </p>
 
-      <section aria-label="জাগরণ শৃঙ্খল ও QR হিসাব" className="rounded-2xl border bg-white p-4">
+      <section
+        id="inbox"
+        aria-label="মডারেশন ইনবক্স"
+        className="rounded-card border border-border-sage bg-white p-5 shadow-card"
+      >
+        <h2 className="text-xl font-bold text-emerald-deep">
+          মডারেশন ইনবক্স{inbox ? ` (${toBanglaDigits(inbox.length)})` : ""}
+        </h2>
+        <p className="mt-1 text-sm leading-[1.7] text-text-muted">
+          ওয়াল রিপোর্ট, মসজিদ সংশোধন প্রস্তাব ও নিরাপত্তা অভিযোগ — সবই অপেক্ষমাণ অবস্থায় আসে, কিছুই নিজে
+          নিজে প্রকাশ হয় না। শিশুর ব্যক্তিগত তথ্য এখানে থাকে না।
+        </p>
+        {inbox === null ? (
+          <p className="mt-3 text-text-muted">
+            ইনবক্স এখন পাওয়া যাচ্ছে না (migration বাকি থাকতে পারে)।
+          </p>
+        ) : inbox.length === 0 ? (
+          <p className="mt-3 text-text-muted">আলহামদুলিল্লাহ, ইনবক্স খালি — কোনো অপেক্ষমাণ বিষয় নেই।</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {inbox.map((item) => (
+              <li
+                key={`${item.table}-${item.id}`}
+                className="rounded-button border border-border-sage bg-sage p-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge kind="pending">{item.kindLabel}</Badge>
+                  <span className="text-sm text-text-muted">{item.createdAt.slice(0, 10)}</span>
+                </div>
+                <p className="mt-2 font-semibold">{item.title}</p>
+                <p className="mt-1 text-sm leading-[1.7]">{item.detail}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <form action={decideModerationAction}>
+                    <input type="hidden" name="table" value={item.table} />
+                    <input type="hidden" name="id" value={item.id} />
+                    <input type="hidden" name="decision" value="reviewed" />
+                    <PendingButton className={buttonClass("primary")}>
+                      পর্যালোচনা সম্পন্ন
+                    </PendingButton>
+                  </form>
+                  <form action={decideModerationAction}>
+                    <input type="hidden" name="table" value={item.table} />
+                    <input type="hidden" name="id" value={item.id} />
+                    <input type="hidden" name="decision" value="dismissed" />
+                    <PendingButton className={buttonClass("secondary")}>বাতিল করুন</PendingButton>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section
+        id="qr"
+        aria-label="জাগরণ শৃঙ্খল ও QR হিসাব"
+        className="rounded-2xl border bg-white p-4"
+      >
         <h2 className="text-xl font-bold">জাগরণ শৃঙ্খল ও মসজিদ QR</h2>
         <p className="mt-1 text-sm text-slate-600">
           {QR_NOT_VERIFIED_BN} আমন্ত্রণে কোনো নাম/নম্বর সংগ্রহ হয় না; শুধু সমষ্টিগত সংখ্যা।
@@ -122,7 +213,7 @@ export default async function AdminPage() {
         </div>
       </section>
 
-      <section aria-label="অপেক্ষমাণ মসজিদ">
+      <section id="pending" aria-label="অপেক্ষমাণ মসজিদ">
         <h2 className="text-xl font-bold">
           অপেক্ষমাণ মসজিদ ({toBanglaDigits(data.pendingMosques.length)})
         </h2>
@@ -159,7 +250,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section aria-label="মসজিদ সংগঠক আমন্ত্রণ">
+      <section id="invites" aria-label="মসজিদ সংগঠক আমন্ত্রণ">
         <h2 className="text-xl font-bold">Mosque Admin আমন্ত্রণ</h2>
         <p className="mt-1 text-sm text-slate-600">
           যাচাইকৃত মসজিদের সংগঠককে email দিয়ে আমন্ত্রণ জানান। তিনি ওই email দিয়ে /mosque-admin-এ login
@@ -215,7 +306,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section aria-label="সব মসজিদ">
+      <section id="mosques" aria-label="সব মসজিদ">
         <h2 className="text-xl font-bold">সব মসজিদ ({toBanglaDigits(data.allMosques.length)})</h2>
         <ul className="mt-3 space-y-3">
           {data.allMosques.map((mosque) => (
@@ -267,7 +358,11 @@ export default async function AdminPage() {
         </ul>
       </section>
 
-      <section aria-label="মসজিদ যোগ করুন" className="rounded-2xl border bg-white p-4">
+      <section
+        id="add-mosque"
+        aria-label="মসজিদ যোগ করুন"
+        className="rounded-2xl border bg-white p-4"
+      >
         <h2 className="text-xl font-bold">নিজে মসজিদ যোগ করুন</h2>
         <form action={createMosqueAction} className="mt-3 grid gap-2 sm:grid-cols-2">
           <input
@@ -313,7 +408,11 @@ export default async function AdminPage() {
         </form>
       </section>
 
-      <section aria-label="ক্যাম্পেইন ব্যবস্থাপনা" className="rounded-2xl border bg-white p-4">
+      <section
+        id="campaign"
+        aria-label="ক্যাম্পেইন ব্যবস্থাপনা"
+        className="rounded-2xl border bg-white p-4"
+      >
         <h2 className="text-xl font-bold">ক্যাম্পেইন ব্যবস্থাপনা</h2>
         <p className="mt-1 text-sm text-slate-600">
           সক্রিয় থাকলে হোমপেজে দেখাবে। Migration চালানো না হলে সংরক্ষণ হবে না।
@@ -363,7 +462,11 @@ export default async function AdminPage() {
         </form>
       </section>
 
-      <section aria-label="পৃষ্ঠপোষক ব্যবস্থাপনা" className="rounded-2xl border bg-white p-4">
+      <section
+        id="sponsors"
+        aria-label="পৃষ্ঠপোষক ব্যবস্থাপনা"
+        className="rounded-2xl border bg-white p-4"
+      >
         <h2 className="text-xl font-bold">পৃষ্ঠপোষক ব্যবস্থাপনা</h2>
         <p className="mt-1 text-sm text-slate-600">
           সক্রিয় পৃষ্ঠপোষক /sponsors পৃষ্ঠায় স্বচ্ছভাবে দেখাবে; পরিমাণ ঐচ্ছিক।
@@ -439,7 +542,7 @@ export default async function AdminPage() {
         </form>
       </section>
 
-      <section aria-label="রিপোর্ট" className="rounded-2xl border bg-white p-4">
+      <section id="report" aria-label="রিপোর্ট" className="rounded-2xl border bg-white p-4">
         <h2 className="text-xl font-bold">রিপোর্ট (CSV)</h2>
         <p className="mt-1 text-sm text-slate-600">
           শুধু সমষ্টিগত হিসাব — ব্যক্তিগত শিশু তথ্য বা যোগাযোগ নেই; চেক-ইন self-reported লেবেলসহ।
@@ -452,7 +555,7 @@ export default async function AdminPage() {
         </PendingLink>
       </section>
 
-      <section aria-label="জেলাভিত্তিক হিসাব">
+      <section id="districts" aria-label="জেলাভিত্তিক হিসাব">
         <h2 className="text-xl font-bold">জেলাভিত্তিক হিসাব</h2>
         <p className="mt-1 text-sm text-slate-600">
           অঙ্গীকারে শিশু অন্তর্ভুক্ত নয়; চেক-ইন self-reported। ৫-এর কম সংখ্যা গোপনীয়তার জন্য দেখানো হয় না।
@@ -487,7 +590,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section aria-label="Audit log">
+      <section id="audit" aria-label="Audit log">
         <h2 className="text-xl font-bold">Audit log</h2>
         {data.auditLog.length === 0 ? (
           <p className="mt-2 text-slate-600">
@@ -513,7 +616,7 @@ export default async function AdminPage() {
         )}
       </section>
 
-      <section aria-label="অঙ্গীকার moderation">
+      <section id="wall" aria-label="অঙ্গীকার moderation">
         <h2 className="text-xl font-bold">Pledge Wall moderation</h2>
         {data.wallRows.length === 0 ? (
           <p className="mt-2 text-slate-600">Wall-এ কোনো অঙ্গীকার নেই।</p>
