@@ -1,6 +1,13 @@
 import "server-only";
 import { createAdminClient } from "@/lib/admin/data.server";
 import {
+  shapeParticipantGroups,
+  shapeSevenDayCheckins,
+  sevenDayStartIso,
+  type ParticipantGroupAggregate,
+  type SevenDayPoint,
+} from "@/lib/dashboard-chart";
+import {
   canAccessMosque,
   isValidInviteEmail,
   normalizeEmail,
@@ -30,7 +37,12 @@ export interface OwnMosque {
   area_label_bn: string | null;
   verification_status: string;
   is_active: boolean;
+  fajr_jamaat_time: string | null;
   stats: MosqueAggregateStats;
+  /** Last 7 days aggregate check-ins for this mosque; small counts suppressed. */
+  sevenDay: SevenDayPoint[];
+  /** Aggregate pledge counts by group; child pledges aggregate-only. */
+  participantGroups: ParticipantGroupAggregate[];
 }
 
 function dhakaToday(): string {
@@ -143,43 +155,80 @@ export async function fetchOwnMosques(allowedMosqueIds: string[]): Promise<OwnMo
     return [];
   }
   const client = createAdminClient();
-  const { data } = await client
-    .from("mosques")
-    .select(
-      "id,slug,name_bn,district_code,upazila_code,area_label_bn,verification_status,is_active"
-    )
-    .in("id", allowedMosqueIds)
-    .order("name_bn", { ascending: true });
-  const mosques = (data ?? []) as Omit<OwnMosque, "stats">[];
+  // fajr_jamaat_time may not exist until its migration is applied.
+  let mosques: Omit<OwnMosque, "stats" | "sevenDay" | "participantGroups">[] = [];
+  {
+    const withTime = await client
+      .from("mosques")
+      .select(
+        "id,slug,name_bn,district_code,upazila_code,area_label_bn,verification_status,is_active,fajr_jamaat_time"
+      )
+      .in("id", allowedMosqueIds)
+      .order("name_bn", { ascending: true });
+    if (!withTime.error) {
+      mosques = (withTime.data ?? []) as typeof mosques;
+    } else {
+      const basic = await client
+        .from("mosques")
+        .select(
+          "id,slug,name_bn,district_code,upazila_code,area_label_bn,verification_status,is_active"
+        )
+        .in("id", allowedMosqueIds)
+        .order("name_bn", { ascending: true });
+      mosques = ((basic.data ?? []) as Omit<(typeof mosques)[number], "fajr_jamaat_time">[]).map(
+        (row) => ({ ...row, fajr_jamaat_time: null })
+      );
+    }
+  }
   const today = dhakaToday();
 
   return Promise.all(
     mosques.map(async (mosque) => {
-      const [pledges, childPledges, mosqueCheckins, districtCheckins] = await Promise.all([
-        client
-          .from("pledges")
-          .select("id", { count: "exact", head: true })
-          .eq("mosque_id", mosque.id),
-        client
-          .from("pledges")
-          .select("id", { count: "exact", head: true })
-          .eq("mosque_id", mosque.id)
-          .eq("participant_group", "child_with_guardian"),
-        client
-          .from("daily_checkins")
-          .select("id", { count: "exact", head: true })
-          .eq("mosque_id", mosque.id)
-          .eq("prayer_date", today)
-          .eq("verification_type", "self_reported"),
-        client
-          .from("daily_checkins")
-          .select("id", { count: "exact", head: true })
-          .eq("district_code", mosque.district_code)
-          .eq("prayer_date", today)
-          .eq("verification_type", "self_reported"),
-      ]);
+      const [pledges, childPledges, mosqueCheckins, districtCheckins, sevenDayRows, groupRows] =
+        await Promise.all([
+          client
+            .from("pledges")
+            .select("id", { count: "exact", head: true })
+            .eq("mosque_id", mosque.id),
+          client
+            .from("pledges")
+            .select("id", { count: "exact", head: true })
+            .eq("mosque_id", mosque.id)
+            .eq("participant_group", "child_with_guardian"),
+          client
+            .from("daily_checkins")
+            .select("id", { count: "exact", head: true })
+            .eq("mosque_id", mosque.id)
+            .eq("prayer_date", today)
+            .eq("verification_type", "self_reported"),
+          client
+            .from("daily_checkins")
+            .select("id", { count: "exact", head: true })
+            .eq("district_code", mosque.district_code)
+            .eq("prayer_date", today)
+            .eq("verification_type", "self_reported"),
+          client
+            .from("daily_checkins")
+            .select("prayer_date,verification_type")
+            .eq("mosque_id", mosque.id)
+            .gte("prayer_date", sevenDayStartIso(today))
+            .lte("prayer_date", today)
+            .limit(20000),
+          client
+            .from("pledges")
+            .select("participant_group")
+            .eq("mosque_id", mosque.id)
+            .limit(10000),
+        ]);
       return {
         ...mosque,
+        sevenDay: shapeSevenDayCheckins(
+          (sevenDayRows.data ?? []) as { prayer_date: string; verification_type: string }[],
+          today
+        ),
+        participantGroups: shapeParticipantGroups(
+          (groupRows.data ?? []) as { participant_group: string }[]
+        ),
         stats: {
           mosquePledges: pledges.count ?? 0,
           childPledges: childPledges.count ?? 0,
