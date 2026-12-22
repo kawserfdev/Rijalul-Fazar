@@ -11,6 +11,7 @@ import { formatDateBn, toBanglaDigits } from "@/lib/date";
 import { Badge, buttonClass, Card } from "@/components/ui/design";
 import { Icon } from "@/components/ui/Icon";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
+import { BangladeshVectorMap } from "@/components/map/BangladeshVectorMap";
 import { QR_NOT_VERIFIED_BN } from "@/lib/phase3";
 import type { QrMosque } from "@/lib/phase3.server";
 
@@ -145,10 +146,13 @@ export function CheckinClient({
     }
   }
 
-  const maxTotal = Math.max(1, ...totals.map((entry) => entry.selfReportedCount));
   const totalByCode = new Map(totals.map((entry) => [entry.districtCode, entry]));
 
   const selectedEntry = selectedDistrict ? totalByCode.get(selectedDistrict) : undefined;
+  const districtCounts: Record<string, number | null> = {};
+  for (const entry of totals) {
+    districtCounts[entry.districtCode] = entry.suppressed ? null : entry.selfReportedCount;
+  }
 
   return (
     <div className="space-y-8">
@@ -198,59 +202,29 @@ export function CheckinClient({
             title="তথ্য লোড হচ্ছে"
             description="আজকের জেলাভিত্তিক সংখ্যা আনা হচ্ছে।"
           />
-        ) : totals.length === 0 ? (
-          <StatusState
-            variant="empty"
-            title="আজ এখনো কোনো চেক-ইন নেই"
-            description="প্রথম চেক-ইনটি আপনিই করুন। কোনো কাল্পনিক সংখ্যা দেখানো হয় না।"
-          />
         ) : (
           <>
-            <div
-              className="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
-              aria-label="৬৪ জেলার অংশগ্রহণের চিত্র (ভৌগোলিক মানচিত্র নয়)"
-            >
-              {DISTRICTS.map((district) => {
-                const entry = totalByCode.get(district.code);
-                const count = entry?.selfReportedCount ?? 0;
-                const intensity = count === 0 ? 0 : Math.max(0.25, count / maxTotal);
-                return (
-                  <ActionButton
-                    key={district.code}
-                    aria-label={`${district.nameBn} জেলার বিবরণ`}
-                    onClick={() => {
-                      setSelectedDistrict(district.code);
-                      setDistrictCode(district.code);
-                    }}
-                    className={`flex min-h-11 items-center justify-center rounded-md px-1 text-center text-[11px] leading-tight font-medium ${selectedDistrict === district.code ? "ring-2 ring-gold" : ""}`}
-                  >
-                    <span
-                      className="flex min-h-11 w-full items-center justify-center rounded-md px-1"
-                      style={{
-                        backgroundColor: count === 0 ? "#f0f7f2" : `rgba(11, 83, 44, ${intensity})`,
-                        color: count === 0 ? "#5a6b60" : "#ffffff",
-                      }}
-                    >
-                      {district.nameBn}
-                    </span>
-                  </ActionButton>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-emerald-deep" /> বেশি অংশগ্রহণ
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-sage ring-1 ring-border-sage" /> এখনো নেই
-              </span>
-              <span className="flex items-center gap-1">
-                <Icon name="lock" size={14} /> ছোট এলাকা অপ্রকাশিত (গোপনীয়তা)
-              </span>
+            {totals.length === 0 ? (
+              <StatusState
+                variant="empty"
+                title="আজ এখনো কোনো চেক-ইন নেই"
+                description="প্রথম চেক-ইনটি আপনিই করুন। কোনো কাল্পনিক সংখ্যা দেখানো হয় না।"
+              />
+            ) : null}
+            <div className="mx-auto w-full max-w-xl">
+              <BangladeshVectorMap
+                districtCounts={districtCounts}
+                selectedCode={selectedDistrict}
+                hideDetail
+                onSelect={(code) => {
+                  setSelectedDistrict(code);
+                  setDistrictCode(code);
+                }}
+              />
             </div>
             <p className="text-xs leading-[1.7] text-text-muted">
-              উপরের চিত্রটি জেলার তালিকার প্রতীকী রূপ, ভৌগোলিক মানচিত্র নয়। জেলায় চাপ দিলে বিবরণ দেখা
-              যাবে।
+              জেলায় চাপ দিলে বিবরণ দেখা যাবে। রং আজকের স্ব-প্রতিবেদিত অংশগ্রহণ অনুযায়ী; ছোট সংখ্যা (১–৪)
+              গোপনীয়তার জন্য প্রকাশ করা হয় না।
             </p>
 
             {/* 2.2_area_detail_drawer: selected area summary */}
