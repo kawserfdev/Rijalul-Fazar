@@ -12,7 +12,7 @@ describe("Parent Safety Guide page", () => {
       screen.getByRole("heading", { level: 1, name: /অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা/ })
     ).toBeInTheDocument();
     expect(screen.getByText(/অভিভাবকের তত্ত্বাবধানে অংশগ্রহণ/)).toBeInTheDocument();
-    expect(screen.getByText(/পালাক্রম/)).toBeInTheDocument();
+    expect(screen.getAllByText(/পালাক্রম/).length).toBeGreaterThan(0);
     expect(screen.getByText(/তত্ত্বাবধানহীন সাক্ষাৎ নয়/)).toBeInTheDocument();
     expect(screen.getByText(/ইশার পর দ্রুত ঘুম/)).toBeInTheDocument();
     expect(screen.getByText(/নিরাপদ যাতায়াত/)).toBeInTheDocument();

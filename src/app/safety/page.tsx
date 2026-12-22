@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingButton";
+import { Badge, buttonClass, Card, SectionHeading } from "@/components/ui/design";
+import { SafetyChecklist, SafetyEscalationForm } from "./SafetyClient";
 
 export const metadata: Metadata = {
   title: "অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা | রিজালুল ফজর",
@@ -72,29 +74,30 @@ const STRICT_RESTRICTIONS = [
 export default function SafetyPage() {
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
-      <section className="rounded-2xl border border-amber-200 bg-amber-50/90 p-5 shadow-xs sm:p-8">
-        <p className="inline-flex items-center rounded-full bg-amber-200 px-3 py-1 text-xs font-semibold text-amber-950">
-          শিশু নিরাপত্তা সবার আগে
-        </p>
-        <h1 className="mt-3 text-2xl font-bold leading-snug text-slate-950 sm:text-3xl">
+      <section className="rounded-card border border-border-sage bg-cream p-5 shadow-card sm:p-8">
+        <Badge kind="gold">শিশু নিরাপত্তা সবার আগে</Badge>
+        <h1 className="mt-3 text-2xl font-bold leading-snug text-emerald-deep sm:text-3xl">
           অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা
         </h1>
-        <p className="mt-3 text-base leading-[1.7] text-slate-800">
-          রিজালুল ফজরের প্রতিটি কার্যক্রমে শিশু-কিশোরদের নিরাপত্তাই প্রথম শর্ত। ফজরের অভ্যাস গড়ার আনন্দ যেন
-          কখনো নিরাপত্তার ঝুঁকি না হয় — সেজন্য অভিভাবক, সংগঠক ও মসজিদ কমিটির জন্য এই নির্দেশনা।
+        <p className="mt-3 text-base leading-[1.7] text-ink">
+          “শিশুর ফজরের অভ্যাস হোক নিরাপদ, আনন্দময় ও পারিবারিক স্নেহে পূর্ণ।” বাবার হাত ধরে ভোরের পথে হাঁটা
+          — এই ছোট্ট যাত্রাই একদিন তার পরকালের বড় পুঁজি হবে, ইনশাআল্লাহ। নিরাপত্তাই প্রথম শর্ত, যেন আনন্দ
+          কখনো ঝুঁকি না হয়।
         </p>
       </section>
+
+      <SafetyChecklist />
 
       {SECTIONS.map((section) => (
         <section
           key={section.title}
           aria-labelledby={`safety-${section.title}`}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+          className="rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6"
         >
-          <h2 id={`safety-${section.title}`} className="text-lg font-bold text-slate-950">
+          <h2 id={`safety-${section.title}`} className="text-lg font-bold text-emerald-deep">
             {section.title}
           </h2>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-[1.7] text-slate-700 sm:text-base">
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-[1.7] text-ink sm:text-base">
             {section.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -104,35 +107,41 @@ export default function SafetyPage() {
 
       <section
         aria-labelledby="safety-strict-restrictions"
-        className="rounded-2xl border border-red-200 bg-red-50/80 p-5 shadow-xs sm:p-6"
+        className="rounded-card border border-warning-border bg-warning-bg p-5 shadow-card sm:p-6"
       >
-        <h2 id="safety-strict-restrictions" className="text-lg font-bold text-red-950">
+        <h2 id="safety-strict-restrictions" className="text-lg font-bold text-warning-ink">
           কঠোর নিষেধাজ্ঞা
         </h2>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-[1.7] text-slate-800 sm:text-base">
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-[1.7] text-ink sm:text-base">
           {STRICT_RESTRICTIONS.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6">
-        <h2 className="text-lg font-bold text-slate-950">এরপর কী করবেন?</h2>
-        <p className="mt-2 text-sm leading-[1.7] text-slate-700 sm:text-base">
+      <Card>
+        <SectionHeading eyebrow="কিশোরদের জন্য" title="কিশোর ও তরুণদের জন্য পরামর্শ" />
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-[1.7] text-ink">
+          <li>দলবদ্ধভাবে মসজিদে যাতায়াত করুন — কখনো একা নির্জন পথ নয়।</li>
+          <li>বাসা থেকে বের হওয়ার আগে ও ফেরার পর অভিভাবককে জানান।</li>
+          <li>অন্ধকার বা স্বল্প আলোকিত পথে টর্চলাইট ব্যবহার করুন।</li>
+          <li>কোনো অপরিচিত আচরণ বা অস্বস্তি হলে অভিভাবক বা মসজিদ কমিটিকে জানান।</li>
+        </ul>
+      </Card>
+
+      <SafetyEscalationForm />
+
+      <section className="rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6">
+        <h2 className="text-lg font-bold text-emerald-deep">এরপর কী করবেন?</h2>
+        <p className="mt-2 text-sm leading-[1.7] text-ink sm:text-base">
           নির্দেশনা পড়া হলে অভিভাবক হিসেবে নিজের অঙ্গীকার করতে পারেন, অথবা কাছের যাচাইকৃত মসজিদ খুঁজে
           দেখতে পারেন।
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <PendingLink
-            href="/pledge"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-emerald-900"
-          >
+          <PendingLink href="/pledge" className={buttonClass("primary")}>
             অঙ্গীকার করুন
           </PendingLink>
-          <PendingLink
-            href="/mosques"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 no-underline transition-colors hover:bg-slate-50"
-          >
+          <PendingLink href="/mosques" className={buttonClass("secondary")}>
             মসজিদ খুঁজুন
           </PendingLink>
         </div>
