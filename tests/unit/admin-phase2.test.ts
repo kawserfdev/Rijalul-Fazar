@@ -17,6 +17,7 @@ describe("super admin phase 2", () => {
       startDate: "2027-01-01",
       endDate: "2027-02-09",
       isActive: true,
+      scheduledAt: null,
     });
     expect(
       validateCampaignInput({
@@ -41,7 +42,13 @@ describe("super admin phase 2", () => {
   it("validates sponsor input with optional transparent amount", () => {
     expect(
       validateSponsorInput({ name: "আল-আমিন ফাউন্ডেশন", note: "", amount: "50,000", isActive: true })
-    ).toEqual({ name: "আল-আমিন ফাউন্ডেশন", note: null, amountBdt: 50000, isActive: true });
+    ).toEqual({
+      name: "আল-আমিন ফাউন্ডেশন",
+      note: null,
+      amountBdt: 50000,
+      isActive: true,
+      logoUrl: null,
+    });
     expect(
       validateSponsorInput({ name: "নাম", note: "", amount: "", isActive: false })?.amountBdt
     ).toBeNull();

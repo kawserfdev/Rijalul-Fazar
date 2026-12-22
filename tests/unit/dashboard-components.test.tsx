@@ -92,6 +92,7 @@ describe("HTML-exact dashboard components", () => {
           start_date: "2026-12-22",
           end_date: "2027-01-30",
           is_active: true,
+          scheduled_at: null,
         }}
       />
     );

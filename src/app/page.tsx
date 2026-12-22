@@ -6,6 +6,7 @@ import { PendingLink } from "@/components/ui/PendingButton";
 import { fetchActiveCampaign } from "@/lib/admin/phase2.server";
 import { getFeatureMode } from "@/lib/feature-mode.server";
 import { fetchHomeStats } from "@/lib/home-stats.server";
+import { fetchDueAnnouncements } from "@/lib/dashboard-functionality.server";
 import { toBanglaDigits } from "@/lib/prayer-time";
 
 // Campaign banner + real stats come from the database at request time.
@@ -125,7 +126,11 @@ const CARDS: {
 
 export default async function HomePage() {
   const mode = getFeatureMode();
-  const [campaign, stats] = await Promise.all([fetchActiveCampaign(), fetchHomeStats()]);
+  const [campaign, stats, announcements] = await Promise.all([
+    fetchActiveCampaign(),
+    fetchHomeStats(),
+    fetchDueAnnouncements(),
+  ]);
   const todayDisplay =
     stats.todaySuppressed && stats.todayCheckins === 0
       ? "১–৪"
@@ -217,6 +222,23 @@ export default async function HomePage() {
             >
               অঙ্গীকার করুন <Icon name="arrow_forward" size={18} />
             </PendingLink>
+          </div>
+        </section>
+      ) : null}
+
+      {announcements.length > 0 ? (
+        <section aria-label="ঘোষণা" className="border-b border-border-sage bg-sage">
+          <div className="mx-auto max-w-[1280px] space-y-2 px-4 py-4 sm:px-8">
+            {announcements.map((announcement) => (
+              <div key={announcement.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-deep px-3 py-0.5 text-xs font-bold text-white">
+                  <Icon name="campaign" size={14} />
+                  ঘোষণা
+                </span>
+                <p className="font-bold text-emerald-deep">{announcement.title}</p>
+                <p className="text-sm leading-[1.7] text-ink">{announcement.body}</p>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}

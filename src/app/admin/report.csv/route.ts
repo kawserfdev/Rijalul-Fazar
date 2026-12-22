@@ -16,6 +16,7 @@ export async function GET() {
     totalPledges: data.stats.totalPledges,
     childPledgeCount: data.childPledgeCount,
     todayCheckinsSelfReported: data.stats.todayCheckins,
+    todayVerifiedAttendance: data.todayVerifiedAttendance,
     verifiedMosques: data.stats.verifiedMosques,
     pendingMosques: data.stats.pendingMosques,
     districtStats: data.districtStats,

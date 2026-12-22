@@ -11,11 +11,16 @@ import { MosqueQrCard } from "@/components/ui/MosqueQrCard";
 import { fetchVerifiedMosquesWithAdmins } from "@/lib/mosque-admin/data.server";
 import {
   approveMosqueAction,
+  createAnnouncementAction,
   createMosqueAction,
   createSponsorAction,
+  createVolunteerAction,
+  deleteAnnouncementAction,
   deleteSponsorAction,
+  removeVolunteerAction,
   saveCampaignAction,
   updateSponsorAction,
+  uploadSponsorLogoAction,
   inviteMosqueAdminAction,
   rejectMosqueAction,
   removeMosqueAdminAction,
@@ -31,16 +36,26 @@ import { decideModerationAction } from "./actions";
 import { suppressSmallCount } from "@/lib/admin/shaping";
 import {
   AnnouncementBoard,
+  CampaignCalendarView,
   DashboardSection,
   DashboardSidebar,
   DashboardSubNav,
   DashboardTable,
+  NoticeBanner,
   ReportExportCard,
   SevenDayChart,
   StatCard,
   dashboardInputClass,
   type DashboardNavItem,
 } from "@/components/dashboard/Dashboard";
+import { PdfReportButton } from "@/components/dashboard/PdfReportButton";
+import {
+  buildPdfReportSections,
+  dhakaTodayIso,
+  isAnnouncementDue,
+  isoToDhakaLocal,
+} from "@/lib/dashboard-functionality";
+import { fetchAllAnnouncements, fetchVolunteers } from "@/lib/dashboard-functionality.server";
 
 export const metadata: Metadata = {
   title: "Super Admin | রিজালুল ফজর",
@@ -55,6 +70,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { href: "#inbox", icon: "security", label: "সেফটি ও রিপোর্ট" },
   { href: "#sponsors", icon: "handshake", label: "স্পন্সর ম্যানেজার" },
   { href: "#campaign", icon: "campaign", label: "ঘোষণা বোর্ড" },
+  { href: "#calendar", icon: "calendar_month", label: "ক্যালেন্ডার ও স্বেচ্ছাসেবী" },
   { href: "#qr", icon: "qr_code_2", label: "QR ও জাগরণ" },
   { href: "#mosques", icon: "mosque", label: "সব মসজিদ" },
   { href: "#invites", icon: "group", label: "সংগঠক আমন্ত্রণ" },
@@ -77,7 +93,12 @@ function verificationBadge(status: string) {
   return <Badge kind="unverified" />;
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const { notice } = await searchParams;
   const auth = await getAdminAuthState();
   if (auth.status === "anonymous") {
     redirect("/admin/login");
@@ -94,14 +115,18 @@ export default async function AdminPage() {
     );
   }
 
-  const [data, verifiedMosques, campaign, sponsors, phase3, inbox] = await Promise.all([
-    fetchAdminDashboard(),
-    fetchVerifiedMosquesWithAdmins(),
-    fetchLatestCampaign(),
-    fetchSponsors(false),
-    fetchPhase3Aggregates(),
-    fetchModerationInbox(),
-  ]);
+  const [data, verifiedMosques, campaign, sponsors, phase3, inbox, announcements, volunteers] =
+    await Promise.all([
+      fetchAdminDashboard(),
+      fetchVerifiedMosquesWithAdmins(),
+      fetchLatestCampaign(),
+      fetchSponsors(false),
+      fetchPhase3Aggregates(),
+      fetchModerationInbox(),
+      fetchAllAnnouncements(),
+      fetchVolunteers(),
+    ]);
+  const mosqueNameById = new Map(data.allMosques.map((m) => [m.id, m.name_bn]));
   const qrNameById = new Map(data.allMosques.map((m) => [m.id, m.name_bn]));
   const unverifiedCount = data.allMosques.filter(
     (m) => m.verification_status === "unverified"
@@ -159,8 +184,9 @@ export default async function AdminPage() {
         </header>
 
         <DashboardSubNav items={NAV_ITEMS} ariaLabel="ড্যাশবোর্ড বিভাগ" />
+        <NoticeBanner code={notice} />
 
-        <section aria-label="সামগ্রিক হিসাব" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="সামগ্রিক হিসাব" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard
             icon="event_available"
             label="মোট অঙ্গীকার"
@@ -172,6 +198,20 @@ export default async function AdminPage() {
             label="আজকের চেক-ইন"
             value={toBanglaDigits(data.stats.todayCheckins)}
             note="স্ব-প্রতিবেদিত (self-reported), যাচাইকৃত হাজিরা নয়"
+          />
+          <StatCard
+            icon="verified"
+            label="আজকের মসজিদ-যাচাইকৃত হাজিরা"
+            value={
+              data.todayVerifiedAttendance === null
+                ? "—"
+                : suppressedLabel(suppressSmallCount(data.todayVerifiedAttendance))
+            }
+            note={
+              data.todayVerifiedAttendance === null
+                ? "migration বাকি — হিসাব এখনো পাওয়া যাচ্ছে না"
+                : "মসজিদ আয়োজক নিশ্চিত করেছেন; স্ব-প্রতিবেদিত থেকে আলাদা"
+            }
           />
           <StatCard
             icon="mosque"
@@ -204,7 +244,23 @@ export default async function AdminPage() {
               title="রিপোর্ট এক্সপোর্ট (Export Reports)"
               tone="cream"
             >
-              <ReportExportCard csvHref="/admin/report.csv" />
+              <div className="space-y-3">
+                <ReportExportCard csvHref="/admin/report.csv" />
+                <PdfReportButton
+                  sections={buildPdfReportSections({
+                    generatedAtIso: new Date().toISOString(),
+                    totalPledges: data.stats.totalPledges,
+                    childPledgeCount: data.childPledgeCount,
+                    todayCheckinsSelfReported: data.stats.todayCheckins,
+                    todayVerifiedAttendance: data.todayVerifiedAttendance,
+                    verifiedMosques: data.stats.verifiedMosques,
+                    pendingMosques: data.stats.pendingMosques,
+                    districtStats: data.districtStats,
+                    mosques: data.allMosques,
+                    districtName,
+                  })}
+                />
+              </div>
             </DashboardSection>
             <DashboardSection icon="shield" title="Privacy ও সিস্টেম হেলথ" tone="cream">
               <ul className="space-y-2">
@@ -639,10 +695,206 @@ export default async function AdminPage() {
                 />
                 সক্রিয় (হোমপেজে দেখাও)
               </label>
+              <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+                প্রকাশের নির্ধারিত সময় (খালি = এখনই)
+                <input
+                  type="datetime-local"
+                  name="scheduled_at"
+                  defaultValue={isoToDhakaLocal(campaign?.scheduled_at)}
+                  className="min-h-11 rounded-button border border-border-sage bg-white px-3"
+                  aria-label="ক্যাম্পেইন প্রকাশের নির্ধারিত সময়"
+                />
+              </label>
             </div>
+            <p className="text-sm text-text-muted">
+              নির্ধারিত সময় ভবিষ্যতে হলে সক্রিয় থাকলেও হোমপেজে দেখাবে না — সময় হলেই প্রকাশিত হবে।
+            </p>
             <PendingButton className={buttonClass("primary")}>
               <Icon name="send" size={18} />
               প্রকাশ করুন / ক্যাম্পেইন সংরক্ষণ
+            </PendingButton>
+          </form>
+        </DashboardSection>
+
+        <DashboardSection
+          id="announcements"
+          icon="schedule"
+          title="নির্ধারিত ঘোষণা (Scheduled Announcements)"
+          subtitle="ভবিষ্যতের সময় দিয়ে ঘোষণা তৈরি করুন — সময় না হওয়া পর্যন্ত হোমপেজ ও আয়োজক ড্যাশবোর্ডে দেখাবে না।"
+        >
+          {!announcements.available ? (
+            <p className="rounded-button border border-pending-border bg-pending-bg p-3 text-sm leading-[1.7] text-pending-ink">
+              এই সুবিধার ডাটাবেস migration এখনো চালানো হয়নি — ঘোষণা সংরক্ষণ হবে না। Migration চালালে
+              এটি কাজ করবে, ইনশাআল্লাহ।
+            </p>
+          ) : null}
+          {announcements.announcements.length === 0 ? (
+            <p className="mt-3 text-text-muted">কোনো ঘোষণা নেই।</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {announcements.announcements.map((announcement) => {
+                const due = isAnnouncementDue(announcement, new Date());
+                return (
+                  <li
+                    key={announcement.id}
+                    className="rounded-card border border-border-sage bg-sage p-4"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{announcement.title}</span>
+                      {due ? (
+                        <Badge kind="verified">প্রকাশিত</Badge>
+                      ) : announcement.is_active ? (
+                        <Badge kind="pending">
+                          নির্ধারিত:{" "}
+                          {new Date(announcement.scheduled_at).toLocaleString("bn-BD", {
+                            timeZone: "Asia/Dhaka",
+                          })}
+                        </Badge>
+                      ) : (
+                        <Badge kind="unverified">নিষ্ক্রিয়</Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm leading-[1.7] text-text-muted">
+                      {announcement.body}
+                    </p>
+                    <form action={deleteAnnouncementAction} className="mt-2">
+                      <input type="hidden" name="id" value={announcement.id} />
+                      <PendingButton className={buttonClass("secondary")}>ঘোষণা সরান</PendingButton>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <form
+            action={createAnnouncementAction}
+            className="mt-5 grid gap-2 border-t border-border-sage pt-5"
+          >
+            <input
+              name="title"
+              required
+              maxLength={160}
+              placeholder="ঘোষণার শিরোনাম"
+              className={dashboardInputClass}
+            />
+            <textarea
+              name="body"
+              required
+              maxLength={2000}
+              rows={3}
+              placeholder="ঘোষণার বিবরণ…"
+              className="rounded-button border border-border-sage bg-white px-3 py-2"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+                প্রকাশের সময় (খালি = এখনই)
+                <input
+                  type="datetime-local"
+                  name="scheduled_at"
+                  className="min-h-11 rounded-button border border-border-sage bg-white px-3"
+                  aria-label="ঘোষণা প্রকাশের নির্ধারিত সময়"
+                />
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" name="is_active" defaultChecked /> সক্রিয়
+              </label>
+            </div>
+            <PendingButton className={buttonClass("primary")}>
+              <Icon name="schedule_send" size={18} />
+              ঘোষণা সংরক্ষণ / নির্ধারণ করুন
+            </PendingButton>
+          </form>
+        </DashboardSection>
+
+        <DashboardSection
+          id="calendar"
+          icon="calendar_month"
+          title="ক্যাম্পেইন ক্যালেন্ডার ও স্বেচ্ছাসেবী (Campaign Calendar & Volunteers)"
+          subtitle="ক্যালেন্ডার ক্যাম্পেইনের তারিখ থেকে তৈরি। স্বেচ্ছাসেবীর যোগাযোগ ব্যক্তিগত — শুধু অ্যাডমিন প্যানেলে, পাবলিকভাবে কখনো নয়।"
+        >
+          <CampaignCalendarView campaign={campaign} todayIso={dhakaTodayIso()} />
+          <h3 className="mt-6 flex items-center gap-2 text-lg font-bold text-emerald-deep">
+            <Icon name="volunteer_activism" size={22} />
+            স্বেচ্ছাসেবী তালিকা
+          </h3>
+          {!volunteers.available ? (
+            <p className="mt-3 rounded-button border border-pending-border bg-pending-bg p-3 text-sm leading-[1.7] text-pending-ink">
+              এই সুবিধার ডাটাবেস migration এখনো চালানো হয়নি — তালিকা সংরক্ষণ হবে না। Migration চালালে
+              এটি কাজ করবে, ইনশাআল্লাহ।
+            </p>
+          ) : null}
+          {volunteers.volunteers.length === 0 ? (
+            <p className="mt-3 text-text-muted">কোনো স্বেচ্ছাসেবী তালিকাভুক্ত নেই।</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {volunteers.volunteers.map((volunteer) => (
+                <li
+                  key={volunteer.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-border-sage bg-sage p-3"
+                >
+                  <span className="text-sm">
+                    <span className="font-semibold">{volunteer.name}</span> · {volunteer.role_label}{" "}
+                    ·{" "}
+                    {volunteer.mosque_id
+                      ? (mosqueNameById.get(volunteer.mosque_id) ?? "মসজিদ")
+                      : "কেন্দ্রীয়"}
+                    {volunteer.contact_private ? (
+                      <span className="text-text-muted">
+                        {" "}
+                        · যোগাযোগ (ব্যক্তিগত): {volunteer.contact_private}
+                      </span>
+                    ) : null}
+                  </span>
+                  <form action={removeVolunteerAction}>
+                    <input type="hidden" name="id" value={volunteer.id} />
+                    <PendingButton className={buttonClass("secondary")}>সরান</PendingButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            action={createVolunteerAction}
+            className="mt-5 flex flex-wrap gap-2 border-t border-border-sage pt-5"
+          >
+            <input
+              name="name"
+              required
+              maxLength={120}
+              placeholder="স্বেচ্ছাসেবীর নাম"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <input
+              name="role_label"
+              required
+              maxLength={80}
+              placeholder="ভূমিকা (যেমন: জাগরণ দল)"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <input
+              name="contact_private"
+              maxLength={120}
+              placeholder="যোগাযোগ (ব্যক্তিগত, ঐচ্ছিক)"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
+            />
+            <select
+              name="mosque_id"
+              className="min-h-11 rounded-button border border-border-sage bg-white px-3"
+              aria-label="মসজিদ (খালি = কেন্দ্রীয়)"
+              defaultValue=""
+            >
+              <option value="">কেন্দ্রীয় স্বেচ্ছাসেবী</option>
+              {data.allMosques
+                .filter((m) => m.verification_status === "verified" && m.is_active)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name_bn}
+                  </option>
+                ))}
+            </select>
+            <PendingButton className={buttonClass("gold")}>
+              <Icon name="person_add" size={18} />
+              স্বেচ্ছাসেবী যোগ করুন
             </PendingButton>
           </form>
         </DashboardSection>
@@ -674,6 +926,16 @@ export default async function AdminPage() {
                 <li key={sponsor.id} className="rounded-card border border-border-sage bg-sage p-4">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     <Icon name="handshake" size={20} className="text-emerald-deep" />
+                    {sponsor.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- sponsor logo from validated https URL / storage
+                      <img
+                        src={sponsor.logo_url}
+                        alt={`${sponsor.name} লোগো`}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 rounded-button border border-border-sage bg-white object-contain p-1"
+                      />
+                    ) : null}
                     <span className="font-semibold">{sponsor.name}</span>
                     {sponsor.is_active ? (
                       <Badge kind="verified">পাবলিক বোর্ডে দৃশ্যমান</Badge>
@@ -710,6 +972,14 @@ export default async function AdminPage() {
                       className="min-h-11 rounded-button border border-border-sage bg-white px-3"
                       aria-label="পরিমাণ"
                     />
+                    <input
+                      name="logo_url"
+                      type="url"
+                      defaultValue={sponsor.logo_url ?? ""}
+                      placeholder="লোগোর https লিংক (ঐচ্ছিক)"
+                      className={`${dashboardInputClass} min-w-48 flex-1`}
+                      aria-label="লোগোর লিংক"
+                    />
                     <label className="flex min-h-11 items-center gap-2 text-sm">
                       <input type="checkbox" name="is_active" defaultChecked={sponsor.is_active} />
                       সক্রিয়
@@ -723,6 +993,27 @@ export default async function AdminPage() {
                     <input type="hidden" name="id" value={sponsor.id} />
                     <PendingButton className={buttonClass("secondary")}>
                       আর্কাইভ / মুছে ফেলুন
+                    </PendingButton>
+                  </form>
+                  <form
+                    action={uploadSponsorLogoAction}
+                    className="mt-2 flex flex-wrap items-center gap-2"
+                  >
+                    <input type="hidden" name="id" value={sponsor.id} />
+                    <label className="flex min-h-11 flex-wrap items-center gap-2 text-sm">
+                      লোগো আপলোড (PNG/JPG/WebP, সর্বোচ্চ ২ MB)
+                      <input
+                        type="file"
+                        name="logo_file"
+                        accept="image/png,image/jpeg,image/webp"
+                        required
+                        className="min-h-11 rounded-button border border-border-sage bg-white px-3 py-2"
+                        aria-label="লোগো ফাইল"
+                      />
+                    </label>
+                    <PendingButton className={buttonClass("secondary")}>
+                      <Icon name="upload" size={18} />
+                      লোগো আপলোড করুন
                     </PendingButton>
                   </form>
                 </li>
@@ -749,6 +1040,12 @@ export default async function AdminPage() {
               inputMode="decimal"
               placeholder="পরিমাণ (টাকা, ঐচ্ছিক)"
               className="min-h-11 rounded-button border border-border-sage bg-white px-3"
+            />
+            <input
+              name="logo_url"
+              type="url"
+              placeholder="লোগোর https লিংক (ঐচ্ছিক)"
+              className={`${dashboardInputClass} min-w-48 flex-1`}
             />
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" name="is_active" defaultChecked /> সক্রিয়

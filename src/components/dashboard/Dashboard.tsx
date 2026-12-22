@@ -5,6 +5,12 @@ import { Badge, buttonClass } from "@/components/ui/design";
 import { toBanglaDigits } from "@/lib/date";
 import type { SevenDayPoint } from "@/lib/dashboard-chart";
 import type { Campaign } from "@/lib/admin/phase2";
+import {
+  buildCampaignCalendar,
+  isCampaignDue,
+  noticeMessageBn,
+  type SchedulableAnnouncement,
+} from "@/lib/dashboard-functionality";
 
 /**
  * HTML-exact dashboard pieces, ported from the Stitch design HTML
@@ -308,9 +314,16 @@ export function AnnouncementBoard({ campaign }: { campaign: Campaign | null }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {campaign.is_active ? (
+        {campaign.is_active && isCampaignDue(campaign.scheduled_at, new Date()) ? (
           <Badge kind="verified">
             <Icon name="campaign" size={14} /> প্রকাশিত (Active)
+          </Badge>
+        ) : campaign.is_active && campaign.scheduled_at ? (
+          <Badge kind="pending">
+            <Icon name="schedule" size={14} /> নির্ধারিত সময়ে প্রকাশিত হবে:{" "}
+            {new Date(campaign.scheduled_at).toLocaleString("bn-BD", {
+              timeZone: "Asia/Dhaka",
+            })}
           </Badge>
         ) : (
           <Badge kind="unverified">অপ্রকাশিত</Badge>
@@ -408,3 +421,121 @@ export const dashboardInputClass =
 export const dashboardPrimaryButton = buttonClass("primary");
 export const dashboardGoldButton = buttonClass("gold");
 export const dashboardSecondaryButton = buttonClass("secondary");
+
+/** Honest Bangla notice after a server action (?notice=<code>). */
+export function NoticeBanner({ code }: { code?: string | null }) {
+  const message = noticeMessageBn(code);
+  if (!message) return null;
+  const isProblem = /migration|হয়নি|মেলেনি|ঠিকমতো/.test(message);
+  return (
+    <p
+      role="status"
+      className={`flex items-start gap-2 rounded-card border p-4 text-sm leading-[1.7] ${
+        isProblem
+          ? "border-pending-border bg-pending-bg text-pending-ink"
+          : "border-verified-border bg-verified-bg text-emerald-deep"
+      }`}
+    >
+      <Icon name={isProblem ? "info" : "check_circle"} size={20} className="mt-0.5 shrink-0" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+/**
+ * Campaign calendar from the campaigns table dates (40-day campaign).
+ * Missing dates show an honest empty state — no invented schedule.
+ */
+export function CampaignCalendarView({
+  campaign,
+  todayIso,
+}: {
+  campaign: Campaign | null;
+  todayIso: string;
+}) {
+  const days = buildCampaignCalendar(campaign?.start_date, campaign?.end_date, todayIso);
+  if (days.length === 0) {
+    return (
+      <p className="text-sm leading-[1.7] text-text-muted">
+        ক্যাম্পেইনের শুরু ও শেষের তারিখ এখনো নির্ধারিত নয়। Super Admin ঘোষণা বোর্ডে তারিখ সংরক্ষণ করলে
+        এখানে দিনভিত্তিক ক্যালেন্ডার দেখাবে, ইনশাআল্লাহ।
+      </p>
+    );
+  }
+  const today = days.find((day) => day.state === "today");
+  return (
+    <div>
+      <p className="text-sm leading-[1.7] text-text-muted">
+        {campaign?.title} · {toBanglaDigits(campaign?.start_date ?? "")} থেকে{" "}
+        {toBanglaDigits(campaign?.end_date ?? "")} · মোট {toBanglaDigits(days.length)} দিন
+        {today ? ` · আজ ${toBanglaDigits(today.dayNumber)}তম দিন` : ""}
+      </p>
+      <ol className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7" aria-label="ক্যাম্পেইন ক্যালেন্ডার">
+        {days.map((day) => (
+          <li
+            key={day.date}
+            aria-current={day.state === "today" ? "date" : undefined}
+            className={`rounded-button border p-2 text-center ${
+              day.state === "today"
+                ? "border-gold bg-cream shadow-card"
+                : day.state === "past"
+                  ? "border-border-sage bg-sage text-text-muted"
+                  : "border-border-sage bg-white"
+            }`}
+          >
+            <span className="block text-xs text-text-muted">
+              দিন {toBanglaDigits(day.dayNumber)}
+            </span>
+            <span
+              className={`block text-base font-bold ${
+                day.state === "today" ? "text-emerald-deep" : ""
+              }`}
+            >
+              {toBanglaDigits(day.date.slice(8, 10))}
+            </span>
+            <span className="block text-[11px] text-text-muted">{day.weekdayBn}</span>
+            <span className="block text-[11px] text-text-muted">
+              {toBanglaDigits(day.date.slice(0, 7))}
+            </span>
+            {day.state === "today" ? (
+              <span className="mt-1 inline-block rounded-full bg-gold px-2 py-0.5 text-[11px] font-bold text-ink">
+                আজ
+              </span>
+            ) : day.state === "past" ? (
+              <span className="mt-1 block text-[11px]">অতিবাহিত</span>
+            ) : (
+              <span className="mt-1 block text-[11px]">আসছে</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Due (published) announcements list — future ones never reach here. */
+export function DueAnnouncementsList({
+  announcements,
+}: {
+  announcements: SchedulableAnnouncement[];
+}) {
+  if (announcements.length === 0) return null;
+  return (
+    <ul className="space-y-3">
+      {announcements.map((announcement) => (
+        <li key={announcement.id} className="rounded-button border border-border-sage bg-sage p-4">
+          <p className="flex flex-wrap items-center gap-2 font-bold text-emerald-deep">
+            <Icon name="campaign" size={18} />
+            {announcement.title}
+            <span className="text-xs font-normal text-text-muted">
+              {new Date(announcement.scheduled_at).toLocaleString("bn-BD", {
+                timeZone: "Asia/Dhaka",
+              })}
+            </span>
+          </p>
+          <p className="mt-1 text-sm leading-[1.7]">{announcement.body}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
