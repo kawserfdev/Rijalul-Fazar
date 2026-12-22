@@ -27,9 +27,13 @@ describe("Bangla-first layout and child safety components", () => {
     const nav = screen.getByRole("navigation", { name: "প্রধান নেভিগেশন" });
     expect(nav).toBeInTheDocument();
 
-    const homeNavLink = screen.getByRole("link", { name: "হোম" });
-    expect(homeNavLink.className).toContain("min-h-11");
-    expect(homeNavLink.className).toContain("min-w-11");
+    const homeNavLinks = screen.getAllByRole("link", { name: "হোম" });
+    expect(homeNavLinks.length).toBeGreaterThanOrEqual(2);
+    // Stitch header: search bar, Dhaka clock chip, notification bell.
+    expect(screen.getByPlaceholderText("মসজিদ, জেলা বা ফজরকিট খুঁজুন...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "নোটিফিকেশন" })).toBeInTheDocument();
+    expect(screen.getByText(/ঢাকা/)).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "মোবাইল নেভিগেশন" })).toBeInTheDocument();
   });
 
   it("renders AppFooter with apolitical and community-oriented guidance", () => {

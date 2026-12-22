@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { PendingLink } from "@/components/ui/PendingButton";
 
 const linkClass =
@@ -9,9 +10,7 @@ export function AppFooter() {
       <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 py-10 text-sm leading-[1.7] sm:px-8 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr]">
         <div>
           <p className="flex items-center gap-3">
-            <span aria-hidden="true" className="text-3xl">
-              🕌
-            </span>
+            <Icon name="mosque" size={36} className="text-gold-highlight" />
             <span>
               <span className="block text-xl font-bold leading-tight">রিজালুল ফজর</span>
               <span className="block text-sm text-white/85">Rijalul Fajr</span>
@@ -89,7 +88,8 @@ export function AppFooter() {
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-white/80 sm:px-8">
           <p>© ২০২৬ Rijalul Fajr. সর্বস্বত্ব সংরক্ষিত।</p>
           <p>
-            বাংলাদেশের জন্য, আমাদের সমাজের জন্য <span aria-hidden="true">❤️</span>
+            বাংলাদেশের জন্য, আমাদের সমাজের জন্য{" "}
+            <Icon name="favorite" size={14} className="text-red-400" filled />
           </p>
         </div>
       </div>

@@ -79,6 +79,7 @@ export function ActionButton({
   role,
   "aria-checked": ariaChecked,
   "aria-label": ariaLabel,
+  "aria-expanded": ariaExpanded,
 }: {
   children: ReactNode;
   pendingText?: string;
@@ -90,6 +91,7 @@ export function ActionButton({
   role?: string;
   "aria-checked"?: boolean;
   "aria-label"?: string;
+  "aria-expanded"?: boolean;
 }) {
   const [clicked, setClicked] = useState(false);
   const busyRef = useRef(false);
@@ -126,6 +128,7 @@ export function ActionButton({
       role={role}
       aria-checked={ariaChecked}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       onClick={type === "submit" ? undefined : handleClick}
       className={`inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >
@@ -149,11 +152,13 @@ export function PendingLink({
   children,
   className = "",
   style,
+  "aria-label": ariaLabel,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  "aria-label"?: string;
 }) {
   const pathname = usePathname();
   const [pending, setPending] = useState(false);
@@ -190,6 +195,7 @@ export function PendingLink({
       href={href}
       onClick={handleClick}
       aria-busy={pending}
+      aria-label={ariaLabel}
       style={style}
       className={`inline-flex items-center justify-center gap-2 ${pending ? "cursor-wait opacity-60" : ""} ${className}`}
     >

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { BangladeshTileMap } from "@/components/home/BangladeshTileMap";
 import { FajrCountdown } from "@/components/home/FajrCountdown";
+import { Icon } from "@/components/ui/Icon";
 import { PendingLink } from "@/components/ui/PendingButton";
 import { fetchActiveCampaign } from "@/lib/admin/phase2.server";
 import { getFeatureMode } from "@/lib/feature-mode.server";
@@ -10,135 +11,11 @@ import { toBanglaDigits } from "@/lib/prayer-time";
 // Campaign banner + real stats come from the database at request time.
 export const dynamic = "force-dynamic";
 
-type IconKind =
-  | "map"
-  | "calendar"
-  | "people"
-  | "mosque"
-  | "megaphone"
-  | "bell"
-  | "qr"
-  | "shield"
-  | "chart"
-  | "trophy";
-
-function CardIcon({ kind, color }: { kind: IconKind; color: string }) {
-  const common = {
-    width: 44,
-    height: 44,
-    viewBox: "0 0 48 48",
-    fill: color,
-    "aria-hidden": true,
-  } as const;
-  switch (kind) {
-    case "map":
-      return (
-        <svg {...common}>
-          <path d="M24 4a12 12 0 0 1 12 12c0 9-12 24-12 24S12 25 12 16A12 12 0 0 1 24 4zm0 16a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z" />
-          <path d="M6 40l10-3 8 3 10-3 8 3v5l-8-3-10 3-8-3-10 3z" opacity=".55" />
-        </svg>
-      );
-    case "calendar":
-      return (
-        <svg {...common}>
-          <rect
-            x="6"
-            y="9"
-            width="36"
-            height="33"
-            rx="5"
-            fill="none"
-            stroke={color}
-            strokeWidth="3.5"
-          />
-          <path d="M6 18h36" stroke={color} strokeWidth="3.5" />
-          <path d="M15 5v8M33 5v8" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
-          <text x="24" y="37" textAnchor="middle" fontSize="15" fontWeight="700" fill={color}>
-            40
-          </text>
-        </svg>
-      );
-    case "people":
-      return (
-        <svg {...common}>
-          <circle cx="24" cy="15" r="7" />
-          <circle cx="10" cy="19" r="5.5" />
-          <circle cx="38" cy="19" r="5.5" />
-          <path d="M13 40c0-7 5-11 11-11s11 4 11 11zM1 40c0-5.5 3.5-9 8-9 1.5 0 3 .4 4.2 1.2C11.4 34 10 36.8 10 40zM47 40c0-5.5-3.5-9-8-9-1.5 0-3 .4-4.2 1.2C36.6 34 38 36.8 38 40z" />
-        </svg>
-      );
-    case "mosque":
-      return (
-        <svg {...common}>
-          <path d="M24 5c1 4 7 6 7 12H17c0-6 6-8 7-12zM13 20h22v4H13zM10 27h28v15H10z" />
-          <path d="M6 14h3v28H6zM39 14h3v28h-3zM4.5 10h6l-3-5zM37.5 10h6l-3-5z" />
-          <path d="M21 42v-7a3 3 0 0 1 6 0v7z" fill="#fff" />
-        </svg>
-      );
-    case "megaphone":
-      return (
-        <svg {...common}>
-          <path d="M8 20v9l7 1 3 11h6l-3-11 17 6V12L21 18H15z" />
-          <path
-            d="M41 18c2 2 2 9 0 12"
-            fill="none"
-            stroke={color}
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "bell":
-      return (
-        <svg {...common}>
-          <path d="M24 5a14 14 0 0 1 14 14c0 9 3 12 5 14H5c2-2 5-5 5-14A14 14 0 0 1 24 5zM19 38a5 5 0 0 0 10 0z" />
-        </svg>
-      );
-    case "qr":
-      return (
-        <svg {...common} fill="#1c1c1c">
-          <path d="M6 6h15v15H6zM27 6h15v15H27zM6 27h15v15H6z" />
-          <path d="M10 10h7v7h-7zM31 10h7v7h-7zM10 31h7v7h-7z" fill="#fff" />
-          <path d="M27 27h6v6h-6zM36 30h6v6h-6zM30 38h6v4h-6zM39 39h3v3h-3z" />
-        </svg>
-      );
-    case "shield":
-      return (
-        <svg {...common}>
-          <path d="M24 3l16 6v13c0 11-7 19-16 23C15 41 8 33 8 22V9z" />
-          <path
-            d="M24 33s-8-4.6-8-10a4.6 4.6 0 0 1 8-3.2A4.6 4.6 0 0 1 32 23c0 5.4-8 10-8 10z"
-            fill="#fff"
-          />
-        </svg>
-      );
-    case "chart":
-      return (
-        <svg {...common}>
-          <rect x="6" y="7" width="36" height="27" rx="4" />
-          <path
-            d="M15 28v-8M24 28V15M33 28v-11"
-            stroke="#fff"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          <path d="M18 42h12l-2-5h-8z" />
-        </svg>
-      );
-    case "trophy":
-      return (
-        <svg {...common}>
-          <path d="M14 5h20v8a10 10 0 0 1-20 0zM14 8H7a7 7 0 0 0 8 8M34 8h7a7 7 0 0 1-8 8M21 22h6v7h4v6H17v-6h4zM14 40h20v4H14z" />
-        </svg>
-      );
-  }
-}
-
 const CARDS: {
   title: string;
   detail: string;
   href: string;
-  icon: IconKind;
+  icon: string;
   bg: string;
   border: string;
   color: string;
@@ -148,7 +25,7 @@ const CARDS: {
     title: "ফজর ম্যাপ",
     detail: "সারা বাংলাদেশে ফজরের অংশগ্রহণ দেখুন",
     href: "/checkin",
-    icon: "map",
+    icon: "location_on",
     bg: "#e3f0fd",
     border: "#b9d6f7",
     color: "#1d6fd1",
@@ -158,7 +35,7 @@ const CARDS: {
     title: "৪০ দিনের অঙ্গীকার",
     detail: "টানা ৪০ দিন ফজরের অঙ্গীকার করুন",
     href: "/pledge",
-    icon: "calendar",
+    icon: "event_available",
     bg: "#e4f7e8",
     border: "#b5e3c0",
     color: "#159947",
@@ -168,7 +45,7 @@ const CARDS: {
     title: "কমিউনিটি ওয়াল",
     detail: "সুন্দর সমাজের অংশ হন",
     href: "/wall",
-    icon: "people",
+    icon: "groups",
     bg: "#fdeedd",
     border: "#f6d3ab",
     color: "#f59e0b",
@@ -188,7 +65,7 @@ const CARDS: {
     title: "ফজর কিট",
     detail: "প্রচার ও ব্যবস্থাপনার সহায়ক উপকরণ",
     href: "/fajrkit",
-    icon: "megaphone",
+    icon: "campaign",
     bg: "#e4f7e8",
     border: "#b5e3c0",
     color: "#159947",
@@ -198,7 +75,7 @@ const CARDS: {
     title: "ওয়েক-আপ চেইন",
     detail: "একসাথে জাগুন, ফজরের জন্য",
     href: "/wake-up",
-    icon: "bell",
+    icon: "notifications_active",
     bg: "#fdf3d7",
     border: "#f3df9e",
     color: "#e8a90c",
@@ -208,7 +85,7 @@ const CARDS: {
     title: "QR উপস্থিতি",
     detail: "মসজিদে উপস্থিতি নিবন্ধন করুন",
     href: "/checkin",
-    icon: "qr",
+    icon: "qr_code_scanner",
     bg: "#e3f0fd",
     border: "#b9d6f7",
     color: "#1c1c1c",
@@ -218,7 +95,7 @@ const CARDS: {
     title: "অভিভাবক নির্দেশিকা",
     detail: "শিশুর নিরাপত্তায় আমাদের অঙ্গীকার",
     href: "/safety",
-    icon: "shield",
+    icon: "shield_person",
     bg: "#e4f7e8",
     border: "#b5e3c0",
     color: "#159947",
@@ -228,7 +105,7 @@ const CARDS: {
     title: "সংগঠক ড্যাশবোর্ড",
     detail: "কমিউনিটি পরিচালনা করুন সহজে",
     href: "/mosque-admin",
-    icon: "chart",
+    icon: "monitoring",
     bg: "#ece7fb",
     border: "#cfc2f2",
     color: "#6d4fc2",
@@ -238,7 +115,7 @@ const CARDS: {
     title: "স্পন্সর বোর্ড",
     detail: "আমাদের সহযোগী সঙ্গীদের জানুন",
     href: "/sponsors",
-    icon: "trophy",
+    icon: "workspace_premium",
     bg: "#e4f7e8",
     border: "#b5e3c0",
     color: "#e8a90c",
@@ -286,15 +163,14 @@ export default async function HomePage() {
               href="/pledge"
               className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald-deep px-7 py-3 text-base font-bold text-white no-underline shadow-card hover:bg-emerald-hover"
             >
-              ▶ চলুন, শুরু করি →
+              <Icon name="play_arrow" size={20} filled /> চলুন, শুরু করি{" "}
+              <Icon name="arrow_forward" size={20} />
             </PendingLink>
           </div>
 
           <div className="rounded-2xl bg-white/95 p-5 shadow-card">
             <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-              <span aria-hidden="true" className="text-emerald-deep">
-                📍
-              </span>
+              <Icon name="location_on" size={22} className="text-emerald-deep" filled />
               বাংলাদেশে ফজরের অংশগ্রহণ
             </h2>
             <div className="mt-3 flex items-start gap-4">
@@ -328,7 +204,7 @@ export default async function HomePage() {
               href="/checkin"
               className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-sage px-4 py-2 text-sm font-semibold text-ink no-underline hover:bg-[#e2f0e6]"
             >
-              সম্পূর্ণ মানচিত্র দেখুন →
+              সম্পূর্ণ মানচিত্র দেখুন <Icon name="arrow_forward" size={18} />
             </PendingLink>
           </div>
         </div>
@@ -350,7 +226,7 @@ export default async function HomePage() {
               href="/pledge"
               className="inline-flex min-h-11 items-center font-semibold text-emerald-hover no-underline hover:text-emerald-deep"
             >
-              অঙ্গীকার করুন →
+              অঙ্গীকার করুন <Icon name="arrow_forward" size={18} />
             </PendingLink>
           </div>
         </section>
@@ -377,7 +253,9 @@ export default async function HomePage() {
               // inline pastel colours from the reference design
               style={{ backgroundColor: card.bg, borderColor: card.border }}
             >
-              <CardIcon kind={card.icon} color={card.color} />
+              <span style={{ color: card.color }}>
+                <Icon name={card.icon} size={44} filled />
+              </span>
               <h3 className="mt-3 text-lg font-bold text-ink">{card.title}</h3>
               <p className="mt-1 pr-8 text-sm leading-[1.6] text-ink/75">{card.detail}</p>
               <span
@@ -385,7 +263,7 @@ export default async function HomePage() {
                 className="absolute bottom-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-white"
                 style={{ backgroundColor: card.arrowBg }}
               >
-                →
+                <Icon name="arrow_forward" size={18} />
               </span>
             </PendingLink>
           ))}
@@ -396,9 +274,11 @@ export default async function HomePage() {
       <section className="mx-auto grid max-w-[1280px] gap-4 px-4 pb-10 sm:px-8 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#b9d6f7] bg-[#eef5fe] p-5">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-            <span aria-hidden="true">🕌</span> আজকের ফজরের সময়
+            <Icon name="mosque" size={24} className="text-emerald-deep" /> আজকের ফজরের সময়
           </h2>
-          <p className="mt-1 text-sm text-text-muted">📍 ঢাকা, বাংলাদেশ</p>
+          <p className="mt-1 flex items-center gap-1 text-sm text-text-muted">
+            <Icon name="location_on" size={16} /> ঢাকা, বাংলাদেশ
+          </p>
           <div className="mt-4">
             <FajrCountdown />
           </div>
@@ -409,7 +289,7 @@ export default async function HomePage() {
             href="/mosques"
             className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-deep px-5 py-2.5 font-bold text-white no-underline hover:bg-emerald-hover"
           >
-            🔔 নামাজের জন্য প্রস্তুত হোন
+            <Icon name="notifications_active" size={20} /> নামাজের জন্য প্রস্তুত হোন
           </PendingLink>
         </div>
 
@@ -438,32 +318,24 @@ export default async function HomePage() {
 
         <div className="rounded-2xl border border-border-sage bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-            <span aria-hidden="true" className="text-emerald-deep">
-              📊
-            </span>{" "}
+            <Icon name="monitoring" size={24} className="text-emerald-deep" />
             কমিউনিটি পরিসংখ্যান (আজকের)
           </h2>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div>
-              <p aria-hidden="true" className="text-2xl">
-                👥
-              </p>
+              <Icon name="groups" size={28} className="text-emerald-deep" />
               <p className="text-xs text-text-muted">সামাজিক অংশগ্রহণ</p>
               <p className="text-2xl font-bold text-emerald-deep">{todayDisplay}</p>
             </div>
             <div>
-              <p aria-hidden="true" className="text-2xl">
-                🕌
-              </p>
+              <Icon name="mosque" size={28} className="text-emerald-deep" />
               <p className="text-xs text-text-muted">সক্রিয় মসজিদ</p>
               <p className="text-2xl font-bold text-emerald-deep">
                 {toBanglaDigits(stats.activeMosques)}
               </p>
             </div>
             <div>
-              <p aria-hidden="true" className="text-2xl">
-                🛡️
-              </p>
+              <Icon name="verified_user" size={28} className="text-emerald-deep" />
               <p className="text-xs text-text-muted">অঙ্গীকার</p>
               <p className="text-2xl font-bold text-emerald-deep">
                 {toBanglaDigits(stats.totalPledges)}
@@ -476,7 +348,7 @@ export default async function HomePage() {
               : "আসল হিসাব; ছোট সংখ্যা গোপনীয়তার জন্য প্রকাশ করা হয় না।"}
           </p>
           <p className="mt-3 flex items-center justify-center gap-2 rounded-lg bg-sage px-3 py-2 text-sm font-semibold text-emerald-deep">
-            🛡️ গোপনীয়তা আমাদের অগ্রাধিকার
+            <Icon name="verified_user" size={18} /> গোপনীয়তা আমাদের অগ্রাধিকার
           </p>
         </div>
       </section>
