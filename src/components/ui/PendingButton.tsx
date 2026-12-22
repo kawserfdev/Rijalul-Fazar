@@ -69,6 +69,9 @@ export function ActionButton({
   disabled = false,
   pending = false,
   onClick,
+  role,
+  "aria-checked": ariaChecked,
+  "aria-label": ariaLabel,
 }: {
   children: ReactNode;
   pendingText?: string;
@@ -77,6 +80,9 @@ export function ActionButton({
   disabled?: boolean;
   pending?: boolean;
   onClick?: () => unknown;
+  role?: string;
+  "aria-checked"?: boolean;
+  "aria-label"?: string;
 }) {
   const [clicked, setClicked] = useState(false);
   const busyRef = useRef(false);
@@ -110,6 +116,9 @@ export function ActionButton({
       type={type}
       disabled={disabled || isPending}
       aria-busy={isPending}
+      role={role}
+      aria-checked={ariaChecked}
+      aria-label={ariaLabel}
       onClick={type === "submit" ? undefined : handleClick}
       className={`inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60 ${className}`}
     >

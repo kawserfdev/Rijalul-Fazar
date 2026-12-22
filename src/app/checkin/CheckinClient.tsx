@@ -7,11 +7,13 @@ import { StatusState } from "@/components/ui/StatusState";
 import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
 import { getOrCreateClientToken } from "@/lib/client-token";
 import { recordDeviceCheckin } from "@/lib/device-dashboard";
-import { toBanglaDigits } from "@/lib/date";
+import { formatDateBn, toBanglaDigits } from "@/lib/date";
+import { Badge, buttonClass, Card } from "@/components/ui/design";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
 import { QR_NOT_VERIFIED_BN } from "@/lib/phase3";
 import type { QrMosque } from "@/lib/phase3.server";
 
+type TrendDay = { date: string; selfReportedCount: number; suppressed: boolean };
 type DistrictTotal = {
   districtCode: string;
   selfReportedCount: number;
@@ -34,6 +36,8 @@ export function CheckinClient({
   const [districtCode, setDistrictCode] = useState(qrMosque?.districtCode ?? "dhaka");
   const [upazilaCode, setUpazilaCode] = useState(qrMosque?.upazilaCode ?? "");
   const [totals, setTotals] = useState<DistrictTotal[]>([]);
+  const [trends, setTrends] = useState<TrendDay[]>([]);
+  const [selectedDistrict, setSelectedDistrict] = useState<string | null>(null);
   const [mode, setMode] = useState<"demo" | "supabase" | null>(initialMode);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -49,10 +53,12 @@ export function CheckinClient({
         ok: boolean;
         mode: "demo" | "supabase";
         totals: DistrictTotal[];
+        trends?: TrendDay[];
       };
       if (body.ok) {
         setMode(body.mode);
         setTotals(body.totals);
+        setTrends(body.trends ?? []);
       }
     } catch {
       setError("আজকের তথ্য লোড করা যায়নি।");
@@ -69,6 +75,7 @@ export function CheckinClient({
         if (!cancelled && body.ok) {
           setMode(body.mode);
           setTotals(body.totals);
+          setTrends(body.trends ?? []);
         }
       })
       .catch(() => {
@@ -142,11 +149,15 @@ export function CheckinClient({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">আজকের ফজর চেক-ইন</h1>
-        <p className="leading-[1.7] text-slate-700">
-          এটি স্ব-প্রতিবেদিত অংশগ্রহণ — যাচাইকৃত মসজিদ হাজিরা নয়। ব্যক্তিগত র‍্যাংকিং নেই, শুধু জেলাভিত্তিক
-          সম্মিলিত সংখ্যা। ছোট সংখ্যা গোপনীয়তার জন্য লুকানো থাকতে পারে।
+      <div className="space-y-3">
+        <Badge kind="gold">লাইভ ফজর ম্যাপ</Badge>
+        <h1 className="text-3xl font-bold leading-snug text-emerald-deep sm:text-4xl">
+          আজকের ফজর চেক-ইন
+        </h1>
+        <p className="max-w-2xl leading-[1.8] text-text-muted">
+          সারাদেশের পাড়া-মহল্লায় কে কে ভোরে জেগেছে, তারই একটা সৎ ছবি। এটি স্ব-প্রতিবেদিত অংশগ্রহণ —
+          যাচাইকৃত মসজিদ হাজিরা নয়। ব্যক্তিগত র‍্যাংকিং নেই, শুধু জেলাভিত্তিক সম্মিলিত সংখ্যা। ছোট সংখ্যা
+          গোপনীয়তার জন্য লুকানো থাকে।
         </p>
       </div>
 
@@ -161,7 +172,7 @@ export function CheckinClient({
       ) : null}
 
       <form
-        className="space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6"
+        className="space-y-4 rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -225,7 +236,7 @@ export function CheckinClient({
           type="submit"
           pending={submitting}
           disabled={!upazilaCode.trim() || (turnstileSiteKey !== null && !turnstileToken)}
-          className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
+          className={buttonClass("primary", "w-full")}
         >
           আমি ফজরে জেগেছি
         </ActionButton>
@@ -275,24 +286,95 @@ export function CheckinClient({
                 const count = entry?.selfReportedCount ?? 0;
                 const intensity = count === 0 ? 0 : Math.max(0.25, count / maxTotal);
                 return (
-                  <div
+                  <ActionButton
                     key={district.code}
-                    title={`${district.nameBn}: ${entry?.suppressed ? "সংখ্যা গোপন" : toBanglaDigits(count)}`}
-                    className="flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-[11px] leading-tight font-medium"
-                    style={{
-                      backgroundColor: count === 0 ? "#f1f5f9" : `rgba(4, 120, 87, ${intensity})`,
-                      color: count === 0 ? "#64748b" : "#ffffff",
+                    aria-label={`${district.nameBn} জেলার বিবরণ`}
+                    onClick={() => {
+                      setSelectedDistrict(district.code);
+                      setDistrictCode(district.code);
                     }}
+                    className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-[11px] leading-tight font-medium ${selectedDistrict === district.code ? "ring-2 ring-gold" : ""}`}
                   >
-                    {district.nameBn}
-                  </div>
+                    <span
+                      className="flex min-h-11 w-full items-center justify-center rounded-lg px-1"
+                      style={{
+                        backgroundColor: count === 0 ? "#f0f7f2" : `rgba(11, 83, 44, ${intensity})`,
+                        color: count === 0 ? "#5a6b60" : "#ffffff",
+                      }}
+                    >
+                      {district.nameBn}
+                    </span>
+                  </ActionButton>
                 );
               })}
             </div>
             <p className="text-xs leading-[1.7] text-slate-500">
-              উপরের চিত্রটি জেলার তালিকার প্রতীকী রূপ, ভৌগোলিক মানচিত্র নয়।
+              উপরের চিত্রটি জেলার তালিকার প্রতীকী রূপ, ভৌগোলিক মানচিত্র নয়। জেলায় চাপ দিলে বিবরণ দেখা
+              যাবে।
             </p>
+            {selectedDistrict ? (
+              <Card tone="cream" className="space-y-2">
+                <h3 className="font-bold text-emerald-deep">
+                  {districtNameBn(selectedDistrict)} জেলা — আজকের চিত্র
+                </h3>
+                <p className="text-sm leading-[1.8] text-text-muted">
+                  {(() => {
+                    const e = totalByCode.get(selectedDistrict);
+                    return !e || e.selfReportedCount === 0
+                      ? "আজ এখনো এখান থেকে চেক-ইন আসেনি। প্রথমজন আপনিই হোন — পাড়ার বাকিরাও উৎসাহ পাবে, ইনশাআল্লাহ।"
+                      : e.suppressed
+                        ? "কিছু অংশগ্রহণ হয়েছে, তবে সংখ্যা ছোট বলে গোপনীয়তার জন্য প্রকাশ করা হচ্ছে না।"
+                        : `আজ স্ব-প্রতিবেদিত চেক-ইন: ${toBanglaDigits(e.selfReportedCount)} জন। মাশাআল্লাহ!`;
+                  })()}
+                </p>
+                <p className="text-sm text-text-muted">
+                  এটি স্ব-প্রতিবেদিত সংখ্যা — যাচাইকৃত মসজিদ হাজিরা নয়।
+                </p>
+              </Card>
+            ) : null}
           </>
+        )}
+      </section>
+
+      <section aria-labelledby="trends-heading" className="space-y-4">
+        <h2 id="trends-heading" className="text-lg font-bold text-emerald-deep sm:text-xl">
+          গত ৭ দিনের অংশগ্রহণের প্রবণতা
+        </h2>
+        {trends.every((d) => d.selfReportedCount === 0) ? (
+          <StatusState
+            variant="empty"
+            title="এখনো প্রবণতা দেখানোর মতো তথ্য নেই"
+            description="চেক-ইন জমলেই এখানে দিনভিত্তিক সম্মিলিত চিত্র দেখা যাবে। কোনো কাল্পনিক সংখ্যা নয়।"
+          />
+        ) : (
+          <Card className="space-y-3">
+            <div
+              className="flex h-36 items-end gap-2"
+              role="img"
+              aria-label="গত ৭ দিনের স্ব-প্রতিবেদিত চেক-ইনের স্তম্ভচিত্র"
+            >
+              {trends.map((day) => {
+                const max = Math.max(1, ...trends.map((d) => d.selfReportedCount));
+                return (
+                  <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
+                    <span className="text-xs font-semibold text-emerald-deep">
+                      {day.suppressed ? "গোপন" : toBanglaDigits(day.selfReportedCount)}
+                    </span>
+                    <div
+                      className="w-full rounded-t-lg bg-emerald-deep"
+                      style={{ height: `${Math.max(4, (day.selfReportedCount / max) * 96)}px` }}
+                    />
+                    <span className="text-center text-[11px] leading-tight text-text-muted">
+                      {formatDateBn(day.date)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-sm leading-[1.8] text-text-muted">
+              স্ব-প্রতিবেদিত সম্মিলিত সংখ্যা — ছোট সংখ্যা গোপনীয়তার জন্য লুকানো থাকতে পারে।
+            </p>
+          </Card>
         )}
       </section>
     </div>

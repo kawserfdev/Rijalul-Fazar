@@ -27,6 +27,15 @@ import {
  * self-reported check-ins, never verified mosque attendance. Small counts
  * may be suppressed to null by the public stats view (privacy threshold).
  */
+function lastSevenDates(today: string): string[] {
+  const base = new Date(`${today}T00:00:00Z`);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(base);
+    d.setUTCDate(base.getUTCDate() - (6 - i));
+    return d.toISOString().slice(0, 10);
+  });
+}
+
 export async function GET() {
   const mode = getFeatureMode();
   const prayerDate = getDhakaDateString();
@@ -38,6 +47,11 @@ export async function GET() {
       totals: demoDistrictTotals(prayerDate).map((entry) => ({
         districtCode: entry.districtCode,
         selfReportedCount: entry.total,
+        suppressed: false,
+      })),
+      trends: lastSevenDates(prayerDate).map((date) => ({
+        date,
+        selfReportedCount: demoDistrictTotals(date).reduce((sum, e) => sum + e.total, 0),
         suppressed: false,
       })),
     });
@@ -52,6 +66,24 @@ export async function GET() {
     if (error) {
       return jsonError(500, MESSAGES.internal);
     }
+    const trendDates = lastSevenDates(prayerDate);
+    const { data: trendRows } = await supabase
+      .from("public_district_daily_stats")
+      .select("prayer_date, self_reported_display_count, self_reported_suppressed")
+      .gte("prayer_date", trendDates[0])
+      .lte("prayer_date", prayerDate);
+    const byDate = new Map<string, { total: number; suppressed: boolean }>();
+    for (const row of trendRows ?? []) {
+      const cur = byDate.get(row.prayer_date) ?? { total: 0, suppressed: false };
+      cur.total += row.self_reported_display_count ?? 0;
+      cur.suppressed = cur.suppressed || row.self_reported_suppressed;
+      byDate.set(row.prayer_date, cur);
+    }
+    const trends = trendDates.map((date) => ({
+      date,
+      selfReportedCount: byDate.get(date)?.total ?? 0,
+      suppressed: byDate.get(date)?.suppressed ?? false,
+    }));
     const byDistrict = new Map<string, { total: number; suppressed: boolean }>();
     for (const row of data ?? []) {
       const current = byDistrict.get(row.district_code) ?? { total: 0, suppressed: false };
@@ -69,6 +101,7 @@ export async function GET() {
           suppressed: value.suppressed,
         }))
         .sort((a, b) => b.selfReportedCount - a.selfReportedCount),
+      trends,
     });
   } catch {
     return jsonError(500, MESSAGES.internal);
