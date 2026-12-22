@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
+import { ActionButton, PendingButton, PendingLink } from "@/components/ui/PendingButton";
+import type { AccountDashboard } from "@/lib/user-account";
+import { linkPledgeAction, logoutAction, recordCheckinAction } from "./actions";
 import { StatusState } from "@/components/ui/StatusState";
 import { downloadCanvas } from "@/lib/canvas";
 import { formatDateBn, toBanglaDigits } from "@/lib/date";
@@ -63,7 +65,7 @@ function serverSnapshot(): DeviceSnapshot | null {
   return null;
 }
 
-export function MyClient() {
+export function MyClient({ account = null }: { account?: AccountDashboard | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Null during SSR/first paint (loading state), then device-local data.
   const snapshot = useSyncExternalStore(subscribeToDeviceData, readDeviceSnapshot, serverSnapshot);
@@ -71,7 +73,19 @@ export function MyClient() {
   const [cleared, setCleared] = useState(false);
 
   const loaded = snapshot !== null;
-  const pledge = cleared ? null : (snapshot?.pledge ?? null);
+  const devicePledge = cleared ? null : (snapshot?.pledge ?? null);
+  const accountPledge = account?.pledge
+    ? {
+        version: 1 as const,
+        participantGroup: account.pledge.participantGroup,
+        startDate: account.pledge.startDate,
+        serialLabel: account.pledge.serialLabel,
+        isPreviewSerial: false,
+        label: account.pledge.label,
+        districtCode: account.pledge.districtCode,
+      }
+    : null;
+  const pledge = devicePledge ?? accountPledge;
   const checkin = cleared ? null : (snapshot?.checkin ?? null);
 
   const redrawCard = useCallback(() => {
@@ -106,10 +120,88 @@ export function MyClient() {
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">আমার অগ্রগতি</h1>
         <p className="leading-[1.7] text-slate-700">
-          Login ছাড়াই, শুধু এই device-এ সংরক্ষিত তথ্য থেকে আপনার ৪০ দিনের অঙ্গীকারের অগ্রগতি। এই তথ্য
-          server-এ যায় না এবং অন্য device-এ দেখা যাবে না।
+          এই device-এ সংরক্ষিত তথ্য থেকে আপনার ৪০ দিনের অঙ্গীকারের অগ্রগতি। Login করে account-এর সঙ্গে
+          যুক্ত করলে অন্য device-এও একই অগ্রগতি দেখা যাবে।
         </p>
       </div>
+
+      <section aria-labelledby="account-heading" className={cardClass}>
+        <h2 id="account-heading" className="text-lg font-bold text-slate-950">
+          আপনার account
+        </h2>
+        {account ? (
+          <>
+            <p className="text-sm leading-[1.7] text-slate-700">
+              Login করা আছে: {account.email}
+              {account.pledge
+                ? " · অঙ্গীকার account-এর সঙ্গে যুক্ত আছে, অন্য device-এও অগ্রগতি দেখা যাবে।"
+                : " · এখনো কোনো অঙ্গীকার account-এর সঙ্গে যুক্ত হয়নি।"}
+            </p>
+            {!account.available ? (
+              <p className="text-sm leading-[1.7] text-amber-900">
+                Account-এর তথ্য এখন পাওয়া যাচ্ছে না — device-এর অগ্রগতি আগের মতোই চলছে।
+              </p>
+            ) : null}
+            {account.available && !account.pledge && devicePledge ? (
+              <form action={linkPledgeAction}>
+                <input
+                  type="hidden"
+                  name="participantGroup"
+                  value={devicePledge.participantGroup}
+                />
+                <input type="hidden" name="startDate" value={devicePledge.startDate} />
+                <input type="hidden" name="serialLabel" value={devicePledge.serialLabel ?? ""} />
+                <input type="hidden" name="districtCode" value={devicePledge.districtCode ?? ""} />
+                <PendingButton className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900">
+                  এই device-এর অঙ্গীকার account-এর সঙ্গে যুক্ত করুন
+                </PendingButton>
+              </form>
+            ) : null}
+            {account.available && checkedInToday && !account.checkinDates.includes(today) ? (
+              <form action={recordCheckinAction}>
+                <input type="hidden" name="prayerDate" value={today} />
+                <PendingButton className="min-h-11 w-full rounded-xl border border-emerald-700 px-5 py-2.5 font-semibold text-emerald-900 hover:bg-emerald-50">
+                  আজকের স্ব-প্রতিবেদিত চেক-ইন account-এ যোগ করুন
+                </PendingButton>
+              </form>
+            ) : null}
+            {account.checkinDates.length > 0 ? (
+              <div className="space-y-1">
+                <p className="font-semibold text-slate-950">
+                  Account-এ স্ব-প্রতিবেদিত চেক-ইন: {toBanglaDigits(account.checkinDates.length)} দিন
+                </p>
+                <p className="text-sm leading-[1.7] text-slate-700">
+                  {account.checkinDates
+                    .slice(0, 7)
+                    .map((d) => formatDateBn(d))
+                    .join(" · ")}
+                </p>
+                <p className="text-sm text-slate-600">
+                  এটি স্ব-প্রতিবেদিত অংশগ্রহণ — যাচাইকৃত মসজিদ হাজিরা নয়, কোনো ranking-ও নয়।
+                </p>
+              </div>
+            ) : null}
+            <form action={logoutAction}>
+              <PendingButton className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
+                Logout করুন
+              </PendingButton>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="text-sm leading-[1.7] text-slate-700">
+              Login করলে অঙ্গীকার account-এর সঙ্গে যুক্ত করে সব device-এ অগ্রগতি ও চেক-ইন ইতিহাস দেখা
+              যাবে। শিশুর সিরিয়াল কখনো account-এও সংরক্ষণ হয় না।
+            </p>
+            <PendingLink
+              href="/login"
+              className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white no-underline hover:bg-emerald-900"
+            >
+              Login করুন (email / Google)
+            </PendingLink>
+          </>
+        )}
+      </section>
 
       {!loaded ? (
         <StatusState
