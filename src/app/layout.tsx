@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Bengali } from "next/font/google";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { getSessionUser } from "@/lib/user-account.server";
 import "./globals.css";
 
 const notoSansBengali = Noto_Sans_Bengali({
@@ -22,7 +23,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -30,7 +31,7 @@ export default function RootLayout({
   return (
     <html lang="bn" dir="ltr" className={notoSansBengali.variable}>
       <body className="flex min-h-dvh flex-col bg-[#f8faf9] font-sans text-slate-900 antialiased">
-        <AppHeader />
+        <AppHeader loggedIn={Boolean(await getSessionUser())} />
         <main
           id="main-content"
           tabIndex={-1}
