@@ -2,11 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StatusState } from "@/components/ui/StatusState";
-import { ActionButton } from "@/components/ui/PendingButton";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
 import { COLORS, downloadCanvas, drawWrappedText, font } from "@/lib/canvas";
 import { DISTRICTS } from "@/lib/districts";
 import { formatDateBn, toBanglaDigits } from "@/lib/date";
 import { districtNameBn } from "@/lib/districts";
+import { buttonClass, Card, SectionHeading } from "@/components/ui/design";
+import {
+  BANNER_H,
+  BANNER_W,
+  drawNotice,
+  drawSocialBanner,
+  NOTICE_H,
+  NOTICE_W,
+  type BannerForm,
+  type NoticeForm,
+} from "@/lib/fajrkit-assets";
 
 const POSTER_W = 1080;
 const POSTER_H = 1350;
@@ -78,11 +89,53 @@ function drawPoster(canvas: HTMLCanvasElement, form: Form) {
 }
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
-const labelClass = "block text-sm font-semibold text-slate-950";
+  "min-h-11 w-full rounded-xl border border-border-sage bg-white px-4 py-2 focus:border-emerald-hover focus:outline-none";
+const labelClass = "block text-sm font-semibold text-ink";
+
+const TOOLS = [
+  {
+    href: "#poster",
+    title: "‘ফজরের ডাকে জাগো’ পোস্টার",
+    detail: "মসজিদের নোটিশ বোর্ড ও দেয়ালে লাগানোর পোস্টার।",
+    cta: "পোস্টার বানান",
+  },
+  {
+    href: "#notice",
+    title: "কাস্টম নোটিশ এডিটর",
+    detail: "মসজিদের নিজের ভাষায় বিজ্ঞপ্তি — নাম, সময়, তারিখ বসালেই তৈরি।",
+    cta: "নোটিশ লিখুন",
+  },
+  {
+    href: "#sheet",
+    title: "উপস্থিতি হাজিরা শিট",
+    detail: "৪০ দিনের হাজিরা হাতে লিখে রাখার প্রিন্টযোগ্য শিট।",
+    cta: "শিট দেখুন",
+  },
+  {
+    href: "#banner",
+    title: "সোশ্যাল মিডিয়া ব্যানার",
+    detail: "হোয়াটসঅ্যাপ ও ফেসবুকে শেয়ারের জন্য ছবি।",
+    cta: "ব্যানার বানান",
+  },
+] as const;
 
 export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const noticeRef = useRef<HTMLCanvasElement>(null);
+  const bannerRef = useRef<HTMLCanvasElement>(null);
+  const [notice, setNotice] = useState<NoticeForm>({
+    mosqueName: initialMosqueName,
+    headline: "৪০ দিনের ফজর ক্যাম্পেইন শুরু হচ্ছে",
+    body: "শিশু-কিশোররা অভিভাবকের সঙ্গে ফজরের জামাতে আসবে, ইনশাআল্লাহ।",
+    fajrTime: "",
+    startText: "",
+  });
+  const [banner, setBanner] = useState<BannerForm>({
+    mosqueName: initialMosqueName,
+    headline: "ফজরের ডাকে জাগো",
+    subline: "৪০ দিনের ফজর ক্যাম্পেইন",
+    fajrTime: "",
+  });
   const [form, setForm] = useState<Form>({
     mosqueName: initialMosqueName,
     district: "dhaka",
@@ -103,6 +156,15 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
     document.fonts?.ready.then(redraw).catch(() => undefined);
   }, [redraw]);
 
+  useEffect(() => {
+    const draw = () => {
+      if (noticeRef.current) drawNotice(noticeRef.current, notice);
+      if (bannerRef.current) drawSocialBanner(bannerRef.current, banner);
+    };
+    draw();
+    document.fonts?.ready.then(draw).catch(() => undefined);
+  }, [notice, banner]);
+
   const update = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -111,14 +173,27 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
   return (
     <div className="space-y-8">
       <div className="no-print space-y-2">
-        <h1 className="text-3xl font-bold text-slate-950">FajrKit — পোস্টার ও হাজিরা শিট</h1>
-        <p className="text-slate-700">
-          তথ্য বসালেই পোস্টার তৈরি। সবকিছু আপনার ফোন/ব্রাউজারেই তৈরি হয় — কোনো তথ্য সার্ভারে পাঠানো হয় না।
-          নিরাপত্তার নির্দেশনা দুটি পোস্টারে সবসময় থাকবে।
+        <h1 className="text-3xl font-bold text-emerald-deep">ফজরকিট (FajrKit)</h1>
+        <p className="leading-[1.7] text-text-muted">
+          মসজিদের জন্য দরকারি প্রচার ও সচেতনতার উপকরণ — তথ্য বসালেই তৈরি। সবকিছু আপনার ফোন/ব্রাউজারেই
+          তৈরি হয়, কোনো তথ্য সার্ভারে পাঠানো হয় না। নিরাপত্তার নির্দেশনা পোস্টারে সবসময় থাকবে,
+          আলহামদুলিল্লাহ।
         </p>
       </div>
 
-      <div className="no-print grid gap-8 md:grid-cols-2">
+      <nav aria-label="FajrKit উপকরণ" className="no-print grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {TOOLS.map((tool) => (
+          <Card key={tool.href} className="flex flex-col gap-2">
+            <h2 className="font-bold text-emerald-deep">{tool.title}</h2>
+            <p className="flex-1 text-sm leading-[1.7] text-text-muted">{tool.detail}</p>
+            <PendingLink href={tool.href} className={buttonClass("primary", "w-full")}>
+              {tool.cta}
+            </PendingLink>
+          </Card>
+        ))}
+      </nav>
+
+      <div id="poster" className="no-print grid scroll-mt-24 gap-8 md:grid-cols-2">
         <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
           <div>
             <label htmlFor="mosqueName" className={labelClass}>
@@ -240,22 +315,19 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
             onClick={() =>
               canvasRef.current && downloadCanvas(canvasRef.current, "rijalul-fajr-poster.png")
             }
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900"
+            className={buttonClass("primary", "w-full")}
           >
             পোস্টার ডাউনলোড করুন (PNG)
           </ActionButton>
         </div>
       </div>
 
-      <section aria-label="হাজিরা শিট" className="space-y-4">
+      <section id="sheet" aria-label="হাজিরা শিট" className="scroll-mt-24 space-y-4">
         <div className="no-print flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold text-slate-950">
             {toBanglaDigits(days)} দিনের হাজিরা শিট
           </h2>
-          <ActionButton
-            onClick={() => window.print()}
-            className="min-h-11 rounded-xl bg-amber-600 px-5 font-semibold text-white hover:opacity-90"
-          >
+          <ActionButton onClick={() => window.print()} className={buttonClass("gold")}>
             প্রিন্ট করুন / PDF সেভ করুন
           </ActionButton>
         </div>
@@ -299,6 +371,186 @@ export function FajrKitClient({ initialMosqueName = "" }: { initialMosqueName?: 
             ছোট শিশুদের অভিভাবকের সঙ্গে আনুন · এশার পরপরই ঘুমানোর অভ্যাস গড়ুন
           </p>
         </div>
+      </section>
+
+      <section id="notice" aria-label="কাস্টম নোটিশ এডিটর" className="no-print scroll-mt-24">
+        <Card tone="cream" className="grid gap-8 md:grid-cols-2">
+          <div className="space-y-4">
+            <SectionHeading eyebrow="নিজের ভাষায়" title="কাস্টম নোটিশ জেনারেটর">
+              মসজিদের নাম ও ফজরের সময় লিখুন — প্রিন্টযোগ্য নোটিশ তৈরি হয়ে যাবে।
+            </SectionHeading>
+            <div>
+              <label htmlFor="noticeMosque" className={labelClass}>
+                মসজিদের নাম
+              </label>
+              <input
+                id="noticeMosque"
+                className={inputClass}
+                maxLength={120}
+                value={notice.mosqueName}
+                onChange={(e) => setNotice({ ...notice, mosqueName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor="noticeHeadline" className={labelClass}>
+                শিরোনাম
+              </label>
+              <input
+                id="noticeHeadline"
+                className={inputClass}
+                maxLength={120}
+                value={notice.headline}
+                onChange={(e) => setNotice({ ...notice, headline: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor="noticeBody" className={labelClass}>
+                বিস্তারিত
+              </label>
+              <textarea
+                id="noticeBody"
+                className={inputClass}
+                rows={3}
+                maxLength={300}
+                value={notice.body}
+                onChange={(e) => setNotice({ ...notice, body: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="noticeStart" className={labelClass}>
+                  শুরুর তারিখ (লেখা)
+                </label>
+                <input
+                  id="noticeStart"
+                  className={inputClass}
+                  maxLength={60}
+                  value={notice.startText}
+                  placeholder="যেমন: আগামী শুক্রবার"
+                  onChange={(e) => setNotice({ ...notice, startText: e.target.value })}
+                />
+              </div>
+              <div>
+                <label htmlFor="noticeTime" className={labelClass}>
+                  ফজর জামাতের সময়
+                </label>
+                <input
+                  id="noticeTime"
+                  className={inputClass}
+                  maxLength={20}
+                  value={notice.fajrTime}
+                  placeholder="যেমন: ভোর ৫:১৫"
+                  onChange={(e) => setNotice({ ...notice, fajrTime: e.target.value })}
+                />
+              </div>
+            </div>
+            <ActionButton
+              disabled={!notice.mosqueName}
+              onClick={() =>
+                noticeRef.current && downloadCanvas(noticeRef.current, "rijalul-fajr-notice.png")
+              }
+              className={buttonClass("gold", "w-full")}
+            >
+              নোটিশ ডাউনলোড করুন (PNG)
+            </ActionButton>
+          </div>
+          <canvas
+            ref={noticeRef}
+            width={NOTICE_W}
+            height={NOTICE_H}
+            className="w-full rounded-card border border-border-sage"
+            aria-label="নোটিশের প্রিভিউ"
+          />
+        </Card>
+      </section>
+
+      <section id="banner" aria-label="সোশ্যাল মিডিয়া ব্যানার" className="no-print scroll-mt-24">
+        <Card className="grid gap-8 md:grid-cols-2">
+          <div className="space-y-4">
+            <SectionHeading eyebrow="শেয়ার করুন" title="সোশ্যাল মিডিয়া ব্যানার মেকার">
+              ফেসবুক ও হোয়াটসঅ্যাপে দেওয়ার মতো ছবি — আপনজনদেরও ডাকুন, সওয়াবের ভাগ হোক সবার।
+            </SectionHeading>
+            <div>
+              <label htmlFor="bannerHeadline" className={labelClass}>
+                শিরোনাম
+              </label>
+              <input
+                id="bannerHeadline"
+                className={inputClass}
+                maxLength={80}
+                value={banner.headline}
+                onChange={(e) => setBanner({ ...banner, headline: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor="bannerSub" className={labelClass}>
+                উপ-শিরোনাম
+              </label>
+              <input
+                id="bannerSub"
+                className={inputClass}
+                maxLength={80}
+                value={banner.subline}
+                onChange={(e) => setBanner({ ...banner, subline: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="bannerMosque" className={labelClass}>
+                  মসজিদের নাম
+                </label>
+                <input
+                  id="bannerMosque"
+                  className={inputClass}
+                  maxLength={120}
+                  value={banner.mosqueName}
+                  onChange={(e) => setBanner({ ...banner, mosqueName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label htmlFor="bannerTime" className={labelClass}>
+                  জামাতের সময়
+                </label>
+                <input
+                  id="bannerTime"
+                  className={inputClass}
+                  maxLength={20}
+                  value={banner.fajrTime}
+                  placeholder="যেমন: ভোর ৫:১৫"
+                  onChange={(e) => setBanner({ ...banner, fajrTime: e.target.value })}
+                />
+              </div>
+            </div>
+            <ActionButton
+              onClick={() =>
+                bannerRef.current && downloadCanvas(bannerRef.current, "rijalul-fajr-banner.png")
+              }
+              className={buttonClass("primary", "w-full")}
+            >
+              ব্যানার ডাউনলোড করুন (PNG)
+            </ActionButton>
+          </div>
+          <canvas
+            ref={bannerRef}
+            width={BANNER_W}
+            height={BANNER_H}
+            className="w-full self-center rounded-card border border-border-sage"
+            aria-label="ব্যানারের প্রিভিউ"
+          />
+        </Card>
+      </section>
+
+      <section aria-label="প্রিন্টিং নির্দেশিকা" className="no-print">
+        <Card tone="sage">
+          <SectionHeading eyebrow="ছাপার আগে" title="প্রিন্টিং ও ব্যবহার নির্দেশিকা" />
+          <ol className="mt-3 list-decimal space-y-2 pl-5 leading-[1.7] text-ink">
+            <li>পোস্টার ও নোটিশ A4 সাইজে রঙিন প্রিন্ট করলে সবচেয়ে ভালো দেখায়; বড় দেয়ালের জন্য A3।</li>
+            <li>হাজিরা শিট প্রিন্টের সময় কাগজ আড়াআড়ি (landscape) রাখুন, মার্জিন কমিয়ে দিন।</li>
+            <li>পোস্টার মসজিদের নোটিশ বোর্ড ও প্রবেশপথে লাগান — শিশুদের চোখের উচ্চতায় হলে আরও ভালো।</li>
+            <li>হাজিরা শিটে শিশুর ফোন নম্বর বা বাসার ঠিকানা কখনো লিখবেন না; নামটাই যথেষ্ট।</li>
+            <li>ব্যানার ছবিটি হোয়াটসঅ্যাপ গ্রুপ ও ফেসবুক পেজে শেয়ার করুন, সঙ্গে মসজিদের নাম লিখে দিন।</li>
+          </ol>
+        </Card>
       </section>
     </div>
   );

@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/admin/data.server";
  * and callers return an honest unavailable message (graceful degrade).
  */
 export async function insertModerationRow(
-  table: "content_reports" | "mosque_edit_suggestions",
+  table: "content_reports" | "mosque_edit_suggestions" | "safety_escalations",
   row: Record<string, unknown>
 ): Promise<boolean> {
   try {
