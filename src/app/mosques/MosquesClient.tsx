@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { DemoModeNote } from "@/components/ui/DemoModeNote";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { StatusState } from "@/components/ui/StatusState";
-import { ActionButton } from "@/components/ui/PendingButton";
+import { ActionButton, PendingLink } from "@/components/ui/PendingButton";
+import { Badge, buttonClass } from "@/components/ui/design";
 import { DISTRICTS, districtNameBn } from "@/lib/districts";
 
 type Mosque = {
   id: string;
+  slug?: string;
   nameBn: string;
   districtCode: string;
   upazilaCode: string;
@@ -16,8 +18,8 @@ type Mosque = {
 };
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border border-emerald-100 bg-white px-4 py-2 focus:border-emerald-700 focus:outline-none";
-const labelClass = "block text-sm font-semibold text-slate-950";
+  "min-h-11 w-full rounded-xl border border-border-sage bg-white px-4 py-2 focus:border-emerald-hover focus:outline-none";
+const labelClass = "block text-sm font-semibold text-ink";
 
 export function MosquesClient({
   initialMode,
@@ -129,17 +131,19 @@ export function MosquesClient({
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-950 sm:text-3xl">যাচাইকৃত মসজিদ তালিকা</h1>
-        <p className="leading-[1.7] text-slate-700">
-          শুধু যাচাই সম্পন্ন মসজিদ এখানে দেখা যাবে। আপনার মসজিদে ক্যাম্পেইন চললে যাচাইয়ের জন্য জমা দিন —
-          আয়োজকের যোগাযোগের তথ্য কখনো প্রকাশ্যে দেখানো হবে না।
+        <h1 className="text-2xl font-bold text-emerald-deep sm:text-3xl">
+          মসজিদ তালিকা ও ডিরেক্টরি
+        </h1>
+        <p className="leading-[1.7] text-text-muted">
+          আপনার এলাকার যাচাইকৃত ও সক্রিয় মসজিদ খুঁজে নিন — প্রিয়জনকে নিয়ে ভোরে হাঁটার পথটা যেন চেনা হয়। শুধু
+          যাচাই সম্পন্ন মসজিদই এখানে দেখা যাবে; আয়োজকের যোগাযোগ কখনো প্রকাশ্যে নয়।
         </p>
       </div>
 
       {mode === "demo" ? <DemoModeNote /> : null}
 
       <section aria-labelledby="mosque-list-heading" className="space-y-4">
-        <h2 id="mosque-list-heading" className="text-lg font-bold text-slate-950 sm:text-xl">
+        <h2 id="mosque-list-heading" className="text-lg font-bold text-emerald-deep sm:text-xl">
           ক্যাম্পেইন চলমান মসজিদ
         </h2>
         {mosques.length > 0 ? (
@@ -190,29 +194,46 @@ export function MosquesClient({
             description="যাচাই সম্পন্ন হলেই মসজিদ এখানে দেখা যাবে। কোনো বানানো তথ্য দেখানো হয় না।"
           />
         ) : visibleMosques.length === 0 ? (
-          <StatusState
-            variant="empty"
-            title="খোঁজ অনুযায়ী কোনো মসজিদ পাওয়া যায়নি"
-            description="নাম, এলাকা বা জেলা বদলে আবার চেষ্টা করুন।"
-          />
+          <div className="space-y-3">
+            <StatusState
+              variant="empty"
+              title="এই খোঁজে কোনো মসজিদ পাওয়া যায়নি"
+              description="হয়তো আপনার পাড়ার মসজিদটা এখনো তালিকায় ওঠেনি। খোঁজ বদলে দেখুন, অথবা নিজেই নিচের ফর্মে মসজিদটির তথ্য জমা দিন — সুন্দর সমাজ গড়া শুরু হোক আপনার হাত ধরেই।"
+            />
+            <ActionButton
+              onClick={() => {
+                setSearch("");
+                setFilterDistrict("all");
+              }}
+              className={buttonClass("secondary")}
+            >
+              খোঁজ মুছে সব দেখুন
+            </ActionButton>
+          </div>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {visibleMosques.map((mosque) => (
               <li
                 key={mosque.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                className="rounded-card border border-border-sage bg-white p-5 shadow-card"
               >
-                <p className="flex flex-wrap items-center gap-2 font-bold text-slate-950">
+                <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
                   {mosque.nameBn}
-                  <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">
-                    যাচাইকৃত
-                  </span>
+                  <Badge kind="verified" />
                 </p>
-                <p className="mt-1 text-sm leading-[1.7] text-slate-600">
+                <p className="mt-1 text-sm leading-[1.7] text-text-muted">
                   {[mosque.areaLabelBn, districtNameBn(mosque.districtCode)]
                     .filter(Boolean)
                     .join(", ")}
                 </p>
+                {mosque.slug ? (
+                  <PendingLink
+                    href={`/mosques/${mosque.slug}`}
+                    className="mt-3 inline-flex min-h-11 items-center font-semibold text-emerald-deep underline"
+                  >
+                    বিস্তারিত দেখুন →
+                  </PendingLink>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -220,11 +241,16 @@ export function MosquesClient({
       </section>
 
       <section aria-labelledby="mosque-submit-heading" className="space-y-4">
-        <h2 id="mosque-submit-heading" className="text-lg font-bold text-slate-950 sm:text-xl">
-          মসজিদ যাচাইয়ের জন্য জমা দিন
-        </h2>
+        <div className="rounded-card bg-emerald-deep p-5 text-white sm:p-6">
+          <h2 id="mosque-submit-heading" className="text-lg font-bold sm:text-xl">
+            নতুন মসজিদ যুক্ত করুন
+          </h2>
+          <p className="mt-1 leading-[1.7]">
+            আপনার এলাকার মসজিদ তালিকায় না থাকলে তথ্য জমা দিন। যাচাই শেষে তালিকায় উঠবে ইনশাআল্লাহ।
+          </p>
+        </div>
         <form
-          className="space-y-4 rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs sm:p-6"
+          className="space-y-4 rounded-card border border-border-sage bg-white p-5 shadow-card sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -318,11 +344,18 @@ export function MosquesClient({
             type="submit"
             pending={submitting}
             disabled={turnstileSiteKey !== null && !turnstileToken}
-            className="min-h-11 w-full rounded-xl bg-emerald-800 px-5 py-2.5 font-semibold text-white hover:bg-emerald-900"
+            className={buttonClass("gold", "w-full")}
           >
             যাচাইয়ের জন্য জমা দিন
           </ActionButton>
         </form>
+        <div className="rounded-card border border-gold bg-cream p-5">
+          <h3 className="font-bold text-emerald-deep">যাচাইকরণ নীতিমালা</h3>
+          <p className="mt-1 leading-[1.7]">
+            সরেজমিন তথ্য ও কমিটির অনুমোদন ছাড়া কোনো মসজিদকে যাচাইকৃত ব্যাজ দেওয়া হয় না। সততাই আমাদের
+            পুঁজি।
+          </p>
+        </div>
       </section>
     </div>
   );
