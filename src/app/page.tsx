@@ -259,7 +259,7 @@ export default async function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <Image
-          src="/images/hero-mosque.jpg"
+          src="/hero-mosque.jpg"
           alt="ভোরের আলোয় মসজিদ"
           fill
           priority
@@ -415,7 +415,7 @@ export default async function HomePage() {
 
         <figure className="relative overflow-hidden rounded-2xl bg-emerald-deep p-6 text-center text-white">
           <Image
-            src="/images/hero-mosque.jpg"
+            src="/hero-mosque.jpg"
             alt=""
             fill
             sizes="(max-width: 1024px) 100vw, 33vw"
