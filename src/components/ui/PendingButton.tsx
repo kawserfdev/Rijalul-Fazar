@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useFormStatus } from "react-dom";
 
 /**
@@ -141,10 +148,12 @@ export function PendingLink({
   href,
   children,
   className = "",
+  style,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  style?: CSSProperties;
 }) {
   const pathname = usePathname();
   const [pending, setPending] = useState(false);
@@ -181,6 +190,7 @@ export function PendingLink({
       href={href}
       onClick={handleClick}
       aria-busy={pending}
+      style={style}
       className={`inline-flex items-center justify-center gap-2 ${pending ? "cursor-wait opacity-60" : ""} ${className}`}
     >
       {pending ? <PendingContent pendingText="অপেক্ষা করুন…" /> : children}

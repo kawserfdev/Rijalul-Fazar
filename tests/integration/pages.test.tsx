@@ -14,12 +14,13 @@ describe("App Router pages and global states", () => {
   it("renders HomePage with Bangla mission, safety banner, and honest empty status", async () => {
     render(await HomePage());
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: /আপনজন নিয়ে মসজিদে চলুন/ })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/জামাতের সময়টা মসজিদ থেকেই নিশ্চিত করুন/)).toBeInTheDocument();
-    expect(screen.getByText(/অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা/)).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveAttribute("data-status-variant", "empty");
+    expect(screen.getByRole("heading", { level: 1, name: /ফজরের আলোয়/ })).toBeInTheDocument();
+    expect(screen.getByText(/আমাদের প্রধান উদ্যোগসমূহ/)).toBeInTheDocument();
+    expect(screen.getAllByText(/বাংলাদেশে ফজরের অংশগ্রহণ/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/কমিউনিটি পরিসংখ্যান/)).toBeInTheDocument();
+    // Fabricated reference-image stats must never appear.
+    expect(screen.queryByText(/৫,৪৭৮/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/১,২৫০/)).not.toBeInTheDocument();
   });
 
   it("shows live status instead of demo banner when Supabase env is configured", async () => {
@@ -36,7 +37,7 @@ describe("App Router pages and global states", () => {
     process.env.CHECKIN_DEDUPE_SALT = "test-salt-value-at-least-32-chars-long";
     try {
       render(await HomePage());
-      expect(screen.getByText(/ডাটাবেজ সংযুক্ত/)).toBeInTheDocument();
+      expect(screen.getByText(/আসল হিসাব/)).toBeInTheDocument();
       expect(screen.queryByText(/ডেমো মোডে চলছে/)).not.toBeInTheDocument();
     } finally {
       keys.forEach((key, index) => {

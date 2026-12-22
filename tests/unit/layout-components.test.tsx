@@ -37,6 +37,6 @@ describe("Bangla-first layout and child safety components", () => {
 
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     expect(screen.getByText(/সম্পূর্ণ অরাজনৈতিক/)).toBeInTheDocument();
-    expect(screen.getByText(/ব্যক্তিগত র‍্যাংকিং নয়/)).toBeInTheDocument();
+    expect(screen.getByText(/ফজরের আলোয় জাগুক বাংলাদেশ/)).toBeInTheDocument();
   });
 });
