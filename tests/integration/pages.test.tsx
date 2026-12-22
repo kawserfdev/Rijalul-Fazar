@@ -6,6 +6,7 @@ import NotFound from "@/app/not-found";
 vi.mock("server-only", () => ({}));
 
 import HomePage from "@/app/page";
+import AboutPage from "@/app/about/page";
 
 afterEach(cleanup);
 
@@ -14,8 +15,9 @@ describe("App Router pages and global states", () => {
     render(await HomePage());
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /নিরাপদ ও নিয়মিত ফজরের নামাজের অভ্যাস/ })
+      screen.getByRole("heading", { level: 1, name: /আপনজন নিয়ে মসজিদে চলুন/ })
     ).toBeInTheDocument();
+    expect(screen.getByText(/জামাতের সময়টা মসজিদ থেকেই নিশ্চিত করুন/)).toBeInTheDocument();
     expect(screen.getByText(/অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveAttribute("data-status-variant", "empty");
   });
@@ -42,6 +44,15 @@ describe("App Router pages and global states", () => {
         else process.env[key] = saved[index];
       });
     }
+  });
+
+  it("renders AboutPage with policy and child-safety commitments", () => {
+    render(<AboutPage />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /আমাদের সম্পর্কে ও নীতিমালা/ })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/আমরা যা কখনোই করি না/)).toBeInTheDocument();
+    expect(screen.getByText(/শিশুদের কোনো পাবলিক প্রোফাইল/)).toBeInTheDocument();
   });
 
   it("renders global Loading state", () => {

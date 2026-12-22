@@ -29,6 +29,12 @@ export function AppFooter() {
             অভিভাবক ও শিশু নিরাপত্তা নির্দেশনা পড়ুন →
           </PendingLink>
           <PendingLink
+            href="/about"
+            className="inline-flex min-h-11 items-center font-semibold text-white no-underline hover:text-gold-highlight"
+          >
+            আমাদের সম্পর্কে ও নীতিমালা →
+          </PendingLink>
+          <PendingLink
             href="/pledge"
             className="inline-flex min-h-11 items-center font-semibold text-white no-underline hover:text-gold-highlight"
           >
