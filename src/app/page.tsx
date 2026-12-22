@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BangladeshTileMap } from "@/components/home/BangladeshTileMap";
+import { BangladeshVectorMap } from "@/components/map/BangladeshVectorMap";
 import { FajrCountdown } from "@/components/home/FajrCountdown";
 import { Icon } from "@/components/ui/Icon";
 import { PendingLink } from "@/components/ui/PendingButton";
@@ -174,7 +174,9 @@ export default async function HomePage() {
               বাংলাদেশে ফজরের অংশগ্রহণ
             </h2>
             <div className="mt-3 flex items-start gap-4">
-              <BangladeshTileMap districtCounts={stats.districtCounts} />
+              <div className="min-w-0 flex-1">
+                <BangladeshVectorMap districtCounts={stats.districtCounts} compact />
+              </div>
               <div className="min-w-[150px] rounded-xl border border-border-sage bg-white p-3">
                 <p className="text-center text-sm font-semibold leading-snug text-ink">
                   আজকের সারাংশ
@@ -185,19 +187,6 @@ export default async function HomePage() {
                   {todayDisplay}
                 </p>
                 <p className="text-center text-xs text-text-muted">জেলা/উপজেলা জুড়ে</p>
-                <ul className="mt-3 space-y-1.5 text-sm text-ink">
-                  <li className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[#159947]" aria-hidden="true" />৫ বা
-                    বেশি
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[#a7e8a0]" aria-hidden="true" />
-                    ১–৪ (প্রকাশ নয়)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-[#dbe7dd]" aria-hidden="true" />০
-                  </li>
-                </ul>
               </div>
             </div>
             <PendingLink
