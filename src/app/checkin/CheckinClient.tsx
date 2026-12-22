@@ -22,6 +22,45 @@ type DistrictTotal = {
   suppressed: boolean;
 };
 
+/** Defensive parsing: a malformed API payload must never crash render. */
+export function sanitizeTotals(value: unknown): DistrictTotal[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const e = entry as Record<string, unknown>;
+    if (typeof e.districtCode !== "string") return [];
+    return [
+      {
+        districtCode: e.districtCode,
+        selfReportedCount:
+          typeof e.selfReportedCount === "number" && Number.isFinite(e.selfReportedCount)
+            ? e.selfReportedCount
+            : 0,
+        suppressed: e.suppressed === true,
+      },
+    ];
+  });
+}
+
+export function sanitizeTrends(value: unknown): TrendDay[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const e = entry as Record<string, unknown>;
+    if (typeof e.date !== "string") return [];
+    return [
+      {
+        date: e.date,
+        selfReportedCount:
+          typeof e.selfReportedCount === "number" && Number.isFinite(e.selfReportedCount)
+            ? e.selfReportedCount
+            : 0,
+        suppressed: e.suppressed === true,
+      },
+    ];
+  });
+}
+
 const inputClass =
   "min-h-11 w-full rounded-md border border-border-sage bg-white px-4 py-2 focus:border-emerald-hover focus:outline-none";
 const labelClass = "block text-sm font-semibold text-ink";
@@ -59,8 +98,8 @@ export function CheckinClient({
       };
       if (body.ok) {
         setMode(body.mode);
-        setTotals(body.totals);
-        setTrends(body.trends ?? []);
+        setTotals(sanitizeTotals(body.totals));
+        setTrends(sanitizeTrends(body.trends));
       }
     } catch {
       setError("আজকের তথ্য লোড করা যায়নি।");
@@ -76,8 +115,8 @@ export function CheckinClient({
       .then((body) => {
         if (!cancelled && body.ok) {
           setMode(body.mode);
-          setTotals(body.totals);
-          setTrends(body.trends ?? []);
+          setTotals(sanitizeTotals(body.totals));
+          setTrends(sanitizeTrends(body.trends));
         }
       })
       .catch(() => {
